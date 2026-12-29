@@ -19,6 +19,7 @@ const copy = {
     addToQueue: "Agregar a la cola",
     confirmAdd: "Sí, agregar",
     copyCode: "Copiar código",
+    share: "WhatsApp",
     place: "Tu lugar en la fila: 1",
     yourTurn: "¡Te toca cantar!",
     dismiss: "Entendido",
@@ -27,6 +28,17 @@ const copy = {
     notFound: "No encontramos esa fiesta. Revisa el código.",
     home: "Inicio",
     done: "Listo",
+    filter: "Buscar en tu repertorio",
+    clearFilter: "Limpiar búsqueda",
+    songCount: "2 canciones",
+    filterCount: "1 de 2 canciones",
+    exportCsv: "Exportar CSV",
+    importCsv: "Importar CSV",
+    emptyAll: "Vaciar repertorio",
+    moveUp: "Subir",
+    markCurrent: "Marcar actual",
+    close: "Cerrar karaoke",
+    youtube: "Buscar en YouTube",
   },
   en: {
     tagline: "Sing with your friends",
@@ -44,6 +56,7 @@ const copy = {
     addToQueue: "Add to queue",
     confirmAdd: "Yes, add it",
     copyCode: "Copy code",
+    share: "WhatsApp",
     place: "Your place in line: 1",
     yourTurn: "It's your turn to sing!",
     dismiss: "Got it",
@@ -52,6 +65,17 @@ const copy = {
     notFound: "We could not find that party. Check the code.",
     home: "Home",
     done: "Done",
+    filter: "Search your repertoire",
+    clearFilter: "Clear search",
+    songCount: "2 songs",
+    filterCount: "1 of 2 songs",
+    exportCsv: "Export CSV",
+    importCsv: "Import CSV",
+    emptyAll: "Empty repertoire",
+    moveUp: "Up",
+    markCurrent: "Mark current",
+    close: "Close karaoke",
+    youtube: "Search YouTube",
   },
 } as const;
 
@@ -82,42 +106,73 @@ for (const locale of locales) {
     await page.getByRole("link", { name: text.repertoire }).click();
     await expect(page.getByText(text.empty)).toBeVisible();
     await expect(page.getByRole("link", { name: text.home })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.importCsv })).toBeVisible();
     await shot(page, project, locale, "repertoire-empty");
 
     await page.getByLabel(text.title).fill("Bésame Mucho");
     await page.getByLabel(text.artist).fill("Consuelo Velázquez");
     await page.getByRole("button", { name: text.add, exact: true }).click();
+    await page.getByLabel(text.title).fill("Cielito Lindo");
+    await page.getByRole("button", { name: text.add, exact: true }).click();
     await expect(page.getByText("Bésame Mucho")).toBeVisible();
-    await shot(page, project, locale, "repertoire-song");
+    await expect(page.getByText(text.songCount)).toBeVisible();
+    await expect(page.getByRole("button", { name: text.exportCsv })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.emptyAll })).toBeVisible();
+    await shot(page, project, locale, "repertoire-songs");
+
+    await page.getByLabel(text.filter).fill("Cielito");
+    await expect(page.getByText(text.filterCount)).toBeVisible();
+    await expect(page.getByRole("button", { name: text.clearFilter })).toBeVisible();
+    await shot(page, project, locale, "repertoire-filter");
+    await page.getByRole("button", { name: text.clearFilter }).click();
+    await page.getByRole("button", { name: `${text.moveUp} Cielito Lindo` }).click();
+    await expect(page.getByRole("listitem").first()).toContainText("Cielito Lindo");
+    await shot(page, project, locale, "repertoire-reordered");
+
+    await page.getByRole("link", { name: text.home }).click();
+    await page.getByRole("link", { name: text.join }).click();
+    await expect(page.getByRole("heading", { name: text.join })).toBeVisible();
+    await shot(page, project, locale, "join");
 
     await page.getByRole("link", { name: text.home }).click();
     await page.getByRole("link", { name: text.organize }).click();
+    await shot(page, project, locale, "organize");
     await page.getByRole("button", { name: text.create }).click();
     await expect(page.getByRole("alert")).toHaveText(text.needName);
     await shot(page, project, locale, "organize-error");
 
     await page.getByLabel(text.name).fill("Ana");
     await page.getByRole("button", { name: text.create }).click();
-    await expect(page.getByRole("heading", { name: "Vamos Karaoke" })).toBeVisible();
+    const codeHeading = page.locator("h1[data-party-code]");
+    await expect(codeHeading).toBeVisible();
     await expect(page.getByRole("button", { name: text.copyCode })).toBeVisible();
+    await expect(page.getByRole("link", { name: locale === "es" ? "Compartir por WhatsApp" : "Share on WhatsApp" })).toBeVisible();
     await expect(page.getByRole("button", { name: text.addSong })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.close })).toBeVisible();
     await shot(page, project, locale, "party-empty");
 
-    const codeText = await page.locator("main p").first().innerText();
-    const code = codeText.match(/\d{6}/)?.[0];
-    expect(code).toBeTruthy();
+    const code = await codeHeading.getAttribute("data-party-code");
+    expect(code).toMatch(/^\d{6}$/);
 
     await page.getByRole("button", { name: text.addSong }).click();
+    await expect(page.getByText(text.empty)).toHaveCount(0);
+    await shot(page, project, locale, "party-add-song");
     await page.getByRole("button", { name: text.addToQueue }).first().click();
     await page.getByRole("button", { name: text.confirmAdd }).click();
     await expect(page.getByText(text.place)).toBeVisible();
+    await expect(page.getByText("Cielito Lindo")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: `${text.markCurrent} Cielito Lindo` })).toBeVisible();
     await shot(page, project, locale, "party-waiting");
 
-    await page.getByRole("button", { name: new RegExp(text.done === "Listo" ? "Marcar actual" : "Mark current") }).click();
+    await page.getByRole("button", { name: `${text.markCurrent} Cielito Lindo` }).click();
     await expect(page.getByRole("dialog", { name: text.yourTurn })).toBeVisible();
     await shot(page, project, locale, "your-turn");
     await page.getByRole("button", { name: text.dismiss }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: text.youtube })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.addSong })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.done })).toBeVisible();
+    await shot(page, project, locale, "party-now-singing");
 
     await shotGuest(browser, project, locale, code!, text, page.viewportSize());
     await shotBadJoin(page, project, locale, text);
@@ -143,9 +198,10 @@ async function shotGuest(
   await page.getByLabel(text.name).fill("Luis");
   await page.getByLabel(text.code).fill(code);
   await page.getByRole("button", { name: text.enter }).click();
-  await expect(page.getByText("Bésame Mucho", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cielito Lindo", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: text.addSong })).toBeVisible();
   await expect(page.getByRole("button", { name: text.done })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: text.close })).toHaveCount(0);
   await shot(page, project, locale, "party-guest");
   await context.close();
 }

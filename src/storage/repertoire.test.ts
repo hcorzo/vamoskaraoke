@@ -1,7 +1,11 @@
 import {
   addRepertoireSong,
+  clearRepertoire,
+  exportRepertoireCsv,
   filterRepertoire,
+  importRepertoireCsv,
   loadRepertoire,
+  moveRepertoireSong,
   removeRepertoireSong,
 } from "./repertoire";
 
@@ -67,4 +71,42 @@ test("does not overwrite unreadable storage when adding a song", () => {
 
   expect(() => addRepertoireSong("Bésame Mucho", "Consuelo Velázquez")).toThrow();
   expect(localStorage.getItem("vamoskaraoke.repertoire")).toBe("{bad");
+});
+
+test("moves a song up and down and clears the repertoire", () => {
+  addRepertoireSong("Bésame Mucho", "Consuelo Velázquez");
+  addRepertoireSong("Cielito Lindo", "");
+  addRepertoireSong("La Bamba", "Ritchie Valens");
+  const songs = loadRepertoire();
+
+  expect(moveRepertoireSong(songs[2]!.id, "up").map((song) => song.title)).toEqual([
+    "Bésame Mucho",
+    "La Bamba",
+    "Cielito Lindo",
+  ]);
+  expect(moveRepertoireSong(songs[0]!.id, "up").map((song) => song.title)).toEqual([
+    "Bésame Mucho",
+    "La Bamba",
+    "Cielito Lindo",
+  ]);
+  expect(clearRepertoire()).toEqual([]);
+  expect(loadRepertoire()).toEqual([]);
+});
+
+test("exports and imports csv songs at the bottom of the list", () => {
+  addRepertoireSong("Bésame Mucho", "Consuelo Velázquez");
+  const csv = exportRepertoireCsv(loadRepertoire());
+  expect(csv).toContain("title,artist");
+  expect(csv).toContain("Bésame Mucho,Consuelo Velázquez");
+
+  const result = importRepertoireCsv(
+    'title,artist\n"Cielito Lindo",\nBésame Mucho,Consuelo Velázquez\nLa Bamba,Ritchie Valens\n',
+  );
+  expect(result.added).toBe(2);
+  expect(result.skippedDuplicate).toBe(1);
+  expect(loadRepertoire().map((song) => song.title)).toEqual([
+    "Bésame Mucho",
+    "Cielito Lindo",
+    "La Bamba",
+  ]);
 });

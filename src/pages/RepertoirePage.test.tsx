@@ -47,6 +47,46 @@ test("adds a song and keeps the form open when title is empty", async () => {
   expect(screen.getByText("Consuelo Velázquez")).toBeInTheDocument();
 });
 
+test("shows counts, clears the filter, and moves a song", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  localStorage.setItem(
+    "vamoskaraoke.repertoire",
+    JSON.stringify([
+      { id: "s1", title: "Bésame Mucho", artist: "Consuelo Velázquez" },
+      { id: "s2", title: "Cielito Lindo", artist: "" },
+    ]),
+  );
+  renderPage();
+
+  expect(screen.getByText("2 canciones")).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Buscar en tu repertorio"), "Cielito");
+  expect(screen.getByText("1 de 2 canciones")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Limpiar búsqueda" }));
+  expect(screen.getByLabelText("Buscar en tu repertorio")).toHaveValue("");
+  expect(screen.getByText("Bésame Mucho")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Subir Cielito Lindo" }));
+  const items = screen.getAllByRole("listitem");
+  expect(items[0]).toHaveTextContent("Cielito Lindo");
+  expect(items[1]).toHaveTextContent("Bésame Mucho");
+});
+
+test("empties the repertoire after confirmation", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  localStorage.setItem(
+    "vamoskaraoke.repertoire",
+    JSON.stringify([{ id: "s1", title: "Bésame Mucho", artist: "Consuelo Velázquez" }]),
+  );
+  renderPage();
+
+  await user.click(screen.getByRole("button", { name: "Vaciar repertorio" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, vaciar" }));
+  expect(screen.getByText("Todavía no hay canciones guardadas en este dispositivo.")).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem("vamoskaraoke.repertoire") ?? "[]")).toEqual([]);
+});
+
 test("filters and removes a repertoire song after confirmation", async () => {
   const user = userEvent.setup();
   await i18n.changeLanguage("es");

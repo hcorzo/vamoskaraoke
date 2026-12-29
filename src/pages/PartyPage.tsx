@@ -246,12 +246,10 @@ export function PartyPage() {
           onCancel={() => setConfirmClose(false)}
         />
       ) : null}
-      <h1>{t("appName")}</h1>
-      <p>
-        {t("party.code")}: {party.code}
-      </p>
+      <p className="meta">{t("appName")}</p>
+      <h1 data-party-code={party.code}>{party.code}</h1>
       {party.organizerName ? (
-        <p>{t("party.hostedBy", { name: party.organizerName })}</p>
+        <p className="meta">{t("party.hostedBy", { name: party.organizerName })}</p>
       ) : null}
       {party.isClosed ? (
         <>
@@ -263,51 +261,43 @@ export function PartyPage() {
           <button type="button" onClick={() => void copyCode()}>
             {t("party.copyCode")}
           </button>
-          <a href={whatsappShareUrl(shareMessage)} target="_blank" rel="noreferrer">
-            {t("party.shareWhatsApp")}
+          <a
+            href={whatsappShareUrl(shareMessage)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t("party.shareWhatsApp")}
+          >
+            {t("party.shareWhatsAppShort")}
           </a>
         </div>
       )}
       {copied ? <p className="meta">{t("party.copied")}</p> : null}
-      {current && !party.isClosed ? (
-        <p>
-          {t("party.nowSinging")}: {current.title}
-        </p>
-      ) : null}
       {singingNow && !party.isClosed ? <p>{t("party.yourTurn")}</p> : null}
       {!singingNow && place !== null && !party.isClosed ? (
         <p>{t("party.placeInLine", { place })}</p>
       ) : null}
       {updateFailed ? <p role="alert">{t("party.updateFailed")}</p> : null}
       <h2>{party.isClosed ? t("party.history") : t("party.queue")}</h2>
-      <QueueList items={queue} showHistory={party.isClosed} />
-      {party.isClosed
-        ? queue.map((item) => (
-            <button
-              key={`save-${item.id}`}
-              type="button"
-              onClick={() => saveHistorySong(item)}
-            >
-              {savedSongId === item.id
-                ? t("party.savedToRepertoire")
-                : `${t("party.saveToRepertoire")}: ${item.title}`}
-            </button>
-          ))
-        : null}
-      {organizerSecret && !party.isClosed ? (
-        <OrganizerControls
-          partyId={party.id}
-          organizerSecret={organizerSecret}
-          items={queue}
-          onChanged={() => {
-            void refreshQueue(party.id, true);
-          }}
-          onFailed={() => {
-            setUpdateFailed(true);
-          }}
-          onClose={() => setConfirmClose(true)}
-        />
-      ) : null}
+      <QueueList
+        items={queue}
+        showHistory={party.isClosed}
+        savedSongId={savedSongId}
+        onSaveSong={party.isClosed ? saveHistorySong : undefined}
+        organizer={
+          organizerSecret && !party.isClosed
+            ? {
+                partyId: party.id,
+                organizerSecret,
+                onChanged: () => {
+                  void refreshQueue(party.id, true);
+                },
+                onFailed: () => {
+                  setUpdateFailed(true);
+                },
+              }
+            : undefined
+        }
+      />
       {guestId && !party.isClosed ? (
         showAddSong ? (
           <AddSongForm
@@ -316,17 +306,22 @@ export function PartyPage() {
             displayName={displayName}
             organizerName={party.organizerName}
             onAdded={() => {
+              setShowAddSong(false);
               void refreshQueue(party.id, true);
             }}
             onAddFailed={() => {
               setUpdateFailed(true);
             }}
+            onCancel={() => setShowAddSong(false)}
           />
         ) : (
           <button type="button" onClick={() => setShowAddSong(true)}>
             {t("party.addSong")}
           </button>
         )
+      ) : null}
+      {organizerSecret && !party.isClosed ? (
+        <OrganizerControls onClose={() => setConfirmClose(true)} />
       ) : null}
     </main>
   );

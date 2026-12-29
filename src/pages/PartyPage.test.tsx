@@ -67,8 +67,10 @@ test("guest sees queue and can add a repertoire song to the end", async () => {
   vi.mocked(addQueueItem).mockResolvedValue(undefined);
   renderParty();
 
-  expect(await screen.findByText("Cielito Lindo")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "123456" })).toBeInTheDocument();
+  expect(screen.getByText("Cielito Lindo")).toBeInTheDocument();
   expect(screen.getByText("Tu lugar en la fila: 1")).toBeInTheDocument();
+  expect(screen.getAllByText("Cielito Lindo")).toHaveLength(1);
   expect(screen.queryByRole("button", { name: "Listo" })).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Título")).not.toBeInTheDocument();
 
@@ -224,15 +226,15 @@ test("organizer waiting-song controls identify each song", async () => {
   const bajarVolver = screen.getByRole("button", { name: "Bajar Volver" });
   const marcarVolver = screen.getByRole("button", { name: "Marcar actual Volver" });
 
-  expect(subirLaBamba.closest("div")).toHaveTextContent("La Bamba");
-  expect(subirLaBamba.closest("div")).toHaveTextContent("Ritchie Valens");
-  expect(subirLaBamba.closest("div")).toHaveTextContent("Luis");
-  expect(bajarLaBamba.closest("div")).toHaveTextContent("La Bamba");
-  expect(marcarLaBamba.closest("div")).toHaveTextContent("La Bamba");
+  expect(subirLaBamba.closest("li")).toHaveTextContent("La Bamba");
+  expect(subirLaBamba.closest("li")).toHaveTextContent("Ritchie Valens");
+  expect(subirLaBamba.closest("li")).toHaveTextContent("Luis");
+  expect(bajarLaBamba.closest("li")).toHaveTextContent("La Bamba");
+  expect(marcarLaBamba.closest("li")).toHaveTextContent("La Bamba");
 
-  expect(subirVolver.closest("div")).toHaveTextContent("Volver");
-  expect(subirVolver.closest("div")).toHaveTextContent("Carlos Gardel");
-  expect(subirVolver.closest("div")).toHaveTextContent("Marta");
-  expect(bajarVolver.closest("div")).toHaveTextContent("Volver");
-  expect(marcarVolver.closest("div")).toHaveTextContent("Volver");
+  expect(subirVolver.closest("li")).toHaveTextContent("Volver");
+  expect(subirVolver.closest("li")).toHaveTextContent("Carlos Gardel");
+  expect(subirVolver.closest("li")).toHaveTextContent("Marta");
+  expect(bajarVolver.closest("li")).toHaveTextContent("Volver");
+  expect(marcarVolver.closest("li")).toHaveTextContent("Volver");
 });

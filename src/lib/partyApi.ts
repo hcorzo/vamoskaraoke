@@ -1,6 +1,11 @@
 import type { PartyDetails, QueueItem } from "../domain/types";
+import i18n from "../i18n";
 import { readClientKey } from "../storage/clientKey";
 import { supabase } from "./supabase";
+
+function currentLocale(): "es" | "en" {
+  return i18n.language === "en" ? "en" : "es";
+}
 
 type QueueRow = {
   id: string;
@@ -107,7 +112,15 @@ export async function createParty(
     p_display_name: displayName,
     p_client_key: readClientKey(),
     p_website: website,
+    p_locale: currentLocale(),
   });
+  if (missingRpc(error)) {
+    ({ data, error } = await supabase.rpc("create_party", {
+      p_display_name: displayName,
+      p_client_key: readClientKey(),
+      p_website: website,
+    }));
+  }
   if (missingRpc(error)) {
     ({ data, error } = await supabase.rpc("create_party", {
       p_display_name: displayName,
@@ -133,7 +146,16 @@ export async function joinParty(
     p_display_name: displayName,
     p_client_key: readClientKey(),
     p_website: website,
+    p_locale: currentLocale(),
   });
+  if (missingRpc(error)) {
+    ({ data, error } = await supabase.rpc("join_party", {
+      p_code: code,
+      p_display_name: displayName,
+      p_client_key: readClientKey(),
+      p_website: website,
+    }));
+  }
   if (missingRpc(error)) {
     ({ data, error } = await supabase.rpc("join_party", {
       p_code: code,

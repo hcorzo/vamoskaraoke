@@ -24,6 +24,7 @@ type AddSongFormProps = {
   organizerName: string;
   onAdded: () => void;
   onAddFailed: () => void;
+  onCancel: () => void;
 };
 
 function readStoredRepertoire(): { songs: RepertoireSong[]; unreadable: boolean } {
@@ -45,6 +46,7 @@ export function AddSongForm({
   organizerName,
   onAdded,
   onAddFailed,
+  onCancel,
 }: AddSongFormProps) {
   const { t } = useTranslation();
   const initial = readStoredRepertoire();
@@ -164,9 +166,7 @@ export function AddSongForm({
           onCancel={() => setPendingSong(null)}
         />
       ) : null}
-      {storageUnreadable ? null : songs.length === 0 ? (
-        <p>{t("repertoire.empty")}</p>
-      ) : (
+      {storageUnreadable || songs.length === 0 ? null : (
         <>
           <label htmlFor="party-repertoire-filter">{t("repertoire.filter")}</label>
           <input
@@ -179,9 +179,13 @@ export function AddSongForm({
           ) : (
             <ul>
               {visibleSongs.map((song) => (
-                <li key={song.id}>
-                  <span>{song.title}</span>
-                  {song.artist ? <span>{song.artist}</span> : null}
+                <li key={song.id} className="song-card">
+                  <div className="song-copy">
+                    <div>
+                      <span>{song.title}</span>
+                      {song.artist ? <span>{song.artist}</span> : null}
+                    </div>
+                  </div>
                   <button
                     type="button"
                     aria-label={`${t("party.addToQueue")} ${song.title}`}
@@ -219,6 +223,7 @@ export function AddSongForm({
         <button type="submit">{t("party.addToQueue")}</button>
         <button
           type="button"
+          className="quiet"
           onClick={(event) => {
             const form = event.currentTarget.form;
             if (!form) {
@@ -233,6 +238,9 @@ export function AddSongForm({
           {t("party.addToQueueAndRepertoire")}
         </button>
       </form>
+      <button type="button" className="quiet" onClick={onCancel}>
+        {t("party.cancel")}
+      </button>
     </section>
   );
 }
