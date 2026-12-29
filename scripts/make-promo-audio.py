@@ -22,18 +22,18 @@ VOICES = {
 }
 LINES = {
     "es": {
-        "open": "Vamos Karaoke sirve para organizar el karaoke de una fiesta. Nadie necesita crear una cuenta.",
+        "open": "Vamos Karaoke sirve para organizar el karaoke de una fiesta. Los invitados no necesitan crear una cuenta.",
         "repertoire": "Primero guarda tus canciones en Mi repertorio. Se quedan en este teléfono.",
-        "organize": "Luego organiza el karaoke. Comparte el código, o envíalo por WhatsApp.",
+        "organize": "Para organizar, entra con tu correo. Luego comparte el código, o envíalo por WhatsApp.",
         "queue": "Agrega canciones a la cola. El organizador puede subirlas, bajarlas y marcar quién canta.",
         "guest": "Tus amigos se unen con su nombre y el código de seis dígitos.",
         "turn": "Cuando te toca cantar, el teléfono te avisa. Después puedes buscar la canción en YouTube.",
         "end": "Entra a vamoskaraoke.com y organiza la fila. Todos pueden cantar.",
     },
     "en": {
-        "open": "Vamos Karaoke is for running karaoke at a party. Nobody needs to create an account.",
+        "open": "Vamos Karaoke is for running karaoke at a party. Guests do not need to create an account.",
         "repertoire": "First, save your songs in My repertoire. They stay on this phone.",
-        "organize": "Then organize the karaoke. Share the code, or send it on WhatsApp.",
+        "organize": "To organize, sign in with your email. Then share the code, or send it on WhatsApp.",
         "queue": "Add songs to the queue. The organizer can move them and mark who sings.",
         "guest": "Your friends join with their name and the six-digit code.",
         "turn": "When it is your turn, the phone lets you know. Then you can search for the song on YouTube.",

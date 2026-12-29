@@ -49,6 +49,10 @@ test("home offers a return link when this phone already has a party", async () =
     "href",
     "/party/468253",
   );
+  expect(screen.queryByRole("link", { name: "Organizar karaoke" })).not.toBeInTheDocument();
+  expect(
+    [...screen.getByRole("navigation").querySelectorAll("a")].map((link) => link.textContent),
+  ).toEqual(["Volver a mi karaoke", "Unirme a un karaoke", "Mi repertorio"]);
 });
 
 test("home does not show a closed karaoke as a front-page action", async () => {

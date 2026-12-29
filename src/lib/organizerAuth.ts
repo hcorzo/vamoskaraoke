@@ -19,6 +19,13 @@ function mapAuthError(message: string): Error {
   if (value.includes("password")) {
     return new Error("weak password");
   }
+  if (
+    value.includes("rate limit") ||
+    value.includes("only request this after") ||
+    value.includes("email rate")
+  ) {
+    return new Error("rate limited");
+  }
   return new Error(message || "generic");
 }
 

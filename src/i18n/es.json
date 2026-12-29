@@ -70,6 +70,7 @@
     "needPassword": "La contraseña debe tener al menos 8 caracteres.",
     "checkEmail": "Revisa tu correo para confirmar la cuenta.",
     "resend": "Reenviar correo",
+    "resendSent": "Te enviamos otro correo. Revisa también la carpeta de spam.",
     "forgotPassword": "Olvidé mi contraseña",
     "sendReset": "Enviar enlace",
     "resetSent": "Revisa tu correo para cambiar la contraseña.",

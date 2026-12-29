@@ -168,7 +168,6 @@ export function OrganizePage() {
         const result = await signUpOrganizer(trimmedEmail, password);
         if (result === "confirm_email") {
           setPendingEmail(trimmedEmail);
-          setNotice(t("organize.checkEmail"));
           return;
         }
       } else {
@@ -184,11 +183,14 @@ export function OrganizePage() {
   async function onResend() {
     const target = pendingEmail || session?.email;
     if (!target) {
+      setError(t("organize.needEmail"));
       return;
     }
+    setError(null);
+    setNotice(null);
     try {
       await resendOrganizerConfirmation(target);
-      setNotice(t("organize.checkEmail"));
+      setNotice(t("organize.resendSent"));
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
       setError(t(`errors.${mapPartyError(message)}`));
@@ -256,7 +258,7 @@ export function OrganizePage() {
           <p>{t("organize.checkEmail")}</p>
           {confirmEmail ? <p className="meta">{confirmEmail}</p> : null}
           {error ? <p role="alert">{error}</p> : null}
-          {notice && notice !== t("organize.checkEmail") ? <p>{notice}</p> : null}
+          {notice ? <p>{notice}</p> : null}
           <button type="button" onClick={() => void onResend()}>
             {t("organize.resend")}
           </button>

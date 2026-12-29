@@ -24,6 +24,7 @@ vi.mock("../lib/organizerAuth", () => ({
 import { createParty } from "../lib/partyApi";
 import {
   getOrganizerSession,
+  resendOrganizerConfirmation,
   signInOrganizer,
   signUpOrganizer,
 } from "../lib/organizerAuth";
@@ -112,6 +113,25 @@ test("unconfirmed organizer sees the confirmation message", async () => {
     await screen.findByText("Revisa tu correo para confirmar la cuenta."),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Crear karaoke" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+});
+
+test("resend confirmation tells the organizer the email was sent", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  vi.mocked(getOrganizerSession).mockResolvedValue({
+    email: "ana@example.com",
+    confirmed: false,
+  });
+  vi.mocked(resendOrganizerConfirmation).mockResolvedValue(undefined);
+  renderOrganize();
+
+  await user.click(await screen.findByRole("button", { name: "Reenviar correo" }));
+
+  expect(resendOrganizerConfirmation).toHaveBeenCalledWith("ana@example.com");
+  expect(
+    await screen.findByText("Te enviamos otro correo. Revisa también la carpeta de spam."),
+  ).toBeInTheDocument();
 });
 
 test("creating an account asks the organizer to confirm email", async () => {

@@ -11,4 +11,5 @@ test("maps known party and cap errors", () => {
   expect(mapPartyError("bot rejected")).toBe("botRejected");
   expect(mapPartyError("organizer login required")).toBe("loginRequired");
   expect(mapPartyError("email not confirmed")).toBe("emailNotConfirmed");
+  expect(mapPartyError("email rate limit exceeded")).toBe("rateLimited");
 });

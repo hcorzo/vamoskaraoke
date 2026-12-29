@@ -17,7 +17,7 @@ export function HomePage() {
         ) : null}
         <Link to="/join">{t("home.join")}</Link>
         <Link to="/repertoire">{t("home.repertoire")}</Link>
-        <Link to="/organize">{t("home.organize")}</Link>
+        {openParty ? null : <Link to="/organize">{t("home.organize")}</Link>}
       </nav>
     </main>
   );

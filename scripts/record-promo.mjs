@@ -29,6 +29,14 @@ const copy = {
     code: "Código de 6 dígitos",
     enter: "Entrar",
     youtube: "Buscar en YouTube",
+    email: "Correo",
+    password: "Contraseña",
+    haveAccount: "Ya tengo cuenta",
+    signIn: "Entrar",
+    songOne: "Bésame Mucho",
+    artistOne: "Consuelo Velázquez",
+    songTwo: "Cielito Lindo",
+    guestSong: "La Bamba",
   },
   en: {
     repertoire: "My repertoire",
@@ -51,8 +59,20 @@ const copy = {
     code: "6-digit code",
     enter: "Join",
     youtube: "Search YouTube",
+    email: "Email",
+    password: "Password",
+    haveAccount: "I already have an account",
+    signIn: "Sign in",
+    songOne: "Sweet Caroline",
+    artistOne: "Neil Diamond",
+    songTwo: "Don't Stop Believin'",
+    guestSong: "Livin' on a Prayer",
   },
 };
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 async function pause(page, ms = 2400) {
   await page.waitForTimeout(ms);
@@ -121,21 +141,41 @@ async function recordLocale(locale) {
     await pause(page, 3200);
     await page.getByRole("link", { name: text.repertoire }).click();
     await pause(page, 2400);
-    await typeSlowly(page.getByLabel(text.title), "Bésame Mucho");
+    await typeSlowly(page.getByLabel(text.title), text.songOne);
     await pause(page, 1400);
-    await typeSlowly(page.getByLabel(text.artist), "Consuelo Velázquez");
+    await typeSlowly(page.getByLabel(text.artist), text.artistOne);
     await pause(page, 1400);
     await page.getByRole("button", { name: text.add, exact: true }).click();
-    await page.getByText("Bésame Mucho").waitFor();
+    await page.getByText(text.songOne).waitFor();
     await pause(page, 3400);
     await context.storageState({ path: storagePath });
   });
 
   const code = await recordChapter(browser, locale, "organize", storagePath, async (page, context) => {
     await page.goto(baseURL, { waitUntil: "networkidle" });
+    await page.evaluate(() => {
+      localStorage.removeItem("vamoskaraoke.activeParty");
+    });
+    await page.goto(baseURL, { waitUntil: "networkidle" });
     await pause(page, 2800);
     await page.getByRole("link", { name: text.organize }).click();
     await pause(page, 2400);
+    const organizerEmail = process.env.PLAYWRIGHT_ORGANIZER_EMAIL;
+    const organizerPassword = process.env.PLAYWRIGHT_ORGANIZER_PASSWORD;
+    if (await page.getByLabel(text.email).count()) {
+      if (!organizerEmail || !organizerPassword) {
+        throw new Error("Set PLAYWRIGHT_ORGANIZER_EMAIL and PLAYWRIGHT_ORGANIZER_PASSWORD");
+      }
+      await page.getByRole("button", { name: text.haveAccount }).click();
+      await pause(page, 1600);
+      await typeSlowly(page.getByLabel(text.email), organizerEmail);
+      await pause(page, 1200);
+      await typeSlowly(page.getByLabel(text.password), organizerPassword);
+      await pause(page, 1400);
+      await page.getByRole("button", { name: text.signIn }).click();
+    }
+    await page.getByLabel(text.name).waitFor();
+    await pause(page, 1800);
     await typeSlowly(page.getByLabel(text.name), "Ana");
     await pause(page, 1600);
     await page.getByRole("button", { name: text.create }).click();
@@ -146,8 +186,7 @@ async function recordLocale(locale) {
     await page.getByText(text.copied).waitFor();
     await pause(page, 2800);
 
-    const codeText = await page.locator("main p").first().innerText();
-    const partyCode = codeText.match(/\d{6}/)?.[0];
+    const partyCode = await page.locator("h1[data-party-code]").getAttribute("data-party-code");
     if (!partyCode) {
       throw new Error("party code missing");
     }
@@ -166,17 +205,19 @@ async function recordLocale(locale) {
     await page.getByRole("button", { name: text.confirmAdd }).waitFor();
     await pause(page, 2800);
     await page.getByRole("button", { name: text.confirmAdd }).click();
-    await page.getByText("Bésame Mucho").first().waitFor();
+    await page.getByText(text.songOne).first().waitFor();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
     await pause(page, 3200);
     await page.getByLabel(text.title).scrollIntoViewIfNeeded();
     await pause(page, 1600);
-    await typeSlowly(page.getByLabel(text.title), "Cielito Lindo");
+    await typeSlowly(page.getByLabel(text.title), text.songTwo);
     await pause(page, 1400);
     await page.getByRole("button", { name: text.addQueueAndRepertoire }).click();
-    await page.getByText("Cielito Lindo").first().waitFor();
+    await page.getByText(text.songTwo).first().waitFor();
     await pause(page, 2200);
-    const moveUp = page.getByRole("button", { name: new RegExp(`${text.moveUp.source} Cielito Lindo`) });
+    const moveUp = page.getByRole("button", {
+      name: new RegExp(`${text.moveUp.source} ${escapeRegExp(text.songTwo)}`),
+    });
     await moveUp.scrollIntoViewIfNeeded();
     await pause(page, 2200);
     await moveUp.click();
@@ -192,17 +233,17 @@ async function recordLocale(locale) {
     await typeSlowly(page.getByLabel(text.code), code);
     await pause(page, 1800);
     await page.getByRole("button", { name: text.enter }).click();
-    await page.getByText("Bésame Mucho", { exact: true }).waitFor();
+    await page.getByText(text.songOne, { exact: true }).waitFor();
     await page.getByRole("button", { name: text.addSong }).waitFor();
     await pause(page, 3400);
     await page.getByRole("button", { name: text.addSong }).click();
     await pause(page, 1800);
     await page.getByLabel(text.title).scrollIntoViewIfNeeded();
     await pause(page, 1600);
-    await typeSlowly(page.getByLabel(text.title), "La Bamba");
+    await typeSlowly(page.getByLabel(text.title), text.guestSong);
     await pause(page, 1400);
     await page.getByRole("button", { name: text.addToQueue, exact: true }).click();
-    await page.getByText("La Bamba").first().waitFor();
+    await page.getByText(text.guestSong).first().waitFor();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
     await pause(page, 3400);
   });
