@@ -31,6 +31,7 @@ promo/*-state.json
 promo/*-code.txt
 promo/*.txt
 promo/check-*.png
+promo/check-frames/
 promo/card-*
 promo/audio-es
 promo/audio-en

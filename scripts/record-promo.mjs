@@ -52,7 +52,7 @@ const copy = {
     addQueueAndRepertoire: "Add to queue and my repertoire",
     copyCode: "Copy code",
     mark: /Mark current/,
-    moveUp: /Move up/,
+    moveUp: /^Up/,
     copied: "Code copied.",
     yourTurn: "It's your turn to sing!",
     dismiss: "Got it",
@@ -179,7 +179,7 @@ async function recordLocale(locale) {
     await typeSlowly(page.getByLabel(text.name), "Ana");
     await pause(page, 1600);
     await page.getByRole("button", { name: text.create }).click();
-    await page.getByRole("heading", { name: "Vamos Karaoke" }).waitFor();
+    await page.locator("h1[data-party-code]").waitFor();
     await page.getByRole("button", { name: text.copyCode }).waitFor();
     await pause(page, 3600);
     await page.getByRole("button", { name: text.copyCode }).click();
@@ -208,6 +208,8 @@ async function recordLocale(locale) {
     await page.getByText(text.songOne).first().waitFor();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
     await pause(page, 3200);
+    await page.getByRole("button", { name: text.addSong }).click();
+    await pause(page, 1800);
     await page.getByLabel(text.title).scrollIntoViewIfNeeded();
     await pause(page, 1600);
     await typeSlowly(page.getByLabel(text.title), text.songTwo);
@@ -269,6 +271,7 @@ async function recordLocale(locale) {
 }
 
 await mkdir(outDir, { recursive: true });
-for (const locale of ["es", "en"]) {
+const locales = process.env.PROMO_LOCALE ? [process.env.PROMO_LOCALE] : ["es", "en"];
+for (const locale of locales) {
   await recordLocale(locale);
 }
