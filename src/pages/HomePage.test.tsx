@@ -32,11 +32,9 @@ test("Spanish home shows the three party actions by default", async () => {
   expect(screen.getByRole("link", { name: "Organizar karaoke" })).toHaveAttribute("href", "/organize");
   expect(screen.getByRole("link", { name: "Mi repertorio" })).toHaveAttribute("href", "/repertoire");
   expect(screen.getByRole("link", { name: "Unirme a un karaoke" })).toHaveAttribute("href", "/join");
-  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Unirme a un karaoke",
-    "Mi repertorio",
-    "Organizar karaoke",
-  ]);
+  expect(
+    [...screen.getByRole("navigation").querySelectorAll("a")].map((link) => link.textContent),
+  ).toEqual(["Unirme a un karaoke", "Mi repertorio", "Organizar karaoke"]);
 });
 
 test("home offers a return link when this phone already has a party", async () => {
@@ -50,6 +48,31 @@ test("home offers a return link when this phone already has a party", async () =
   expect(screen.getByRole("link", { name: "Volver a mi karaoke" })).toHaveAttribute(
     "href",
     "/party/468253",
+  );
+});
+
+test("home does not show a closed karaoke as a front-page action", async () => {
+  await i18n.changeLanguage("es");
+  localStorage.setItem(
+    "vamoskaraoke.activeParty",
+    JSON.stringify({ partyId: "party-1", code: "468253", closed: true }),
+  );
+  renderHome();
+
+  expect(screen.queryByRole("link", { name: "Ver karaoke cerrado" })).not.toBeInTheDocument();
+  expect(
+    [...screen.getByRole("navigation").querySelectorAll("a")].map((link) => link.textContent),
+  ).toEqual(["Unirme a un karaoke", "Mi repertorio", "Organizar karaoke"]);
+});
+
+test("every page shows the copyright and contact email", async () => {
+  await i18n.changeLanguage("es");
+  renderHome();
+
+  expect(screen.getByText("© 2026 Vamos Karaoke")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "hcorzo@vamoskaraoke.com" })).toHaveAttribute(
+    "href",
+    "mailto:hcorzo@vamoskaraoke.com",
   );
 });
 

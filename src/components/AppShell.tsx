@@ -25,6 +25,10 @@ export function AppShell({ children }: AppShellProps) {
         ) : null}
       </header>
       {children}
+      <footer className="app-footer">
+        <p>{t("footer.copyright")}</p>
+        <a href="mailto:hcorzo@vamoskaraoke.com">{t("footer.email")}</a>
+      </footer>
     </div>
   );
 }

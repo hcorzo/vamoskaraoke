@@ -5,8 +5,11 @@
     "repertoire": "My repertoire",
     "join": "Join a karaoke",
     "returnParty": "Return to my karaoke",
-    "viewClosedParty": "View closed karaoke",
     "tagline": "Sing with your friends"
+  },
+  "footer": {
+    "copyright": "© 2026 Vamos Karaoke",
+    "email": "hcorzo@vamoskaraoke.com"
   },
   "nav": {
     "home": "Home"
@@ -36,7 +39,8 @@
     "name": "Your name",
     "create": "Create karaoke",
     "needName": "Enter your name.",
-    "codeLabel": "Party code"
+    "codeLabel": "Party code",
+    "pastParties": "Karaoke parties you organized"
   },
   "join": {
     "title": "Join a karaoke",
@@ -45,7 +49,8 @@
     "submit": "Join",
     "needName": "Enter your name.",
     "needCode": "Enter the 6-digit code.",
-    "notFound": "We could not find that party. Check the code."
+    "notFound": "We could not find that party. Check the code.",
+    "pastParties": "Karaoke parties you joined"
   },
   "party": {
     "code": "Code",
@@ -79,7 +84,8 @@
     "updateFailed": "The queue could not update. Showing the last good list.",
     "waiting": "Waiting",
     "done": "Sung",
-    "needMembership": "This party has closed. Only people who joined can view it."
+    "needMembership": "This party has closed. Only people who joined can view it.",
+    "viewClosedCode": "View karaoke {{code}}"
   },
   "errors": {
     "notFound": "We could not find that party. Check the code.",

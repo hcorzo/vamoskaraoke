@@ -41,3 +41,14 @@ export type ActiveParty = {
   code: string;
   closed: boolean;
 };
+
+export type PartyRole = "organizer" | "guest";
+
+export type RememberedParty = {
+  partyId: string;
+  code: string;
+  role: PartyRole;
+  closed: boolean;
+  organizerName: string | null;
+  updatedAt: string;
+};

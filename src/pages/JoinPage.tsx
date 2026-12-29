@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ClosedPartyList } from "../components/ClosedPartyList";
 import { HoneypotField } from "../components/HoneypotField";
 import {
   MAX_DISPLAY_NAME_LENGTH,
@@ -10,7 +11,13 @@ import {
 } from "../domain/validation";
 import { joinParty } from "../lib/partyApi";
 import { mapPartyError } from "../lib/partyErrors";
-import { saveActiveParty, saveDisplayName, saveGuestId } from "../storage/session";
+import {
+  listClosedGuestParties,
+  rememberParty,
+  saveActiveParty,
+  saveDisplayName,
+  saveGuestId,
+} from "../storage/session";
 
 export function JoinPage() {
   const { t } = useTranslation();
@@ -44,6 +51,12 @@ export function JoinPage() {
       saveDisplayName(trimmedName);
       saveGuestId(result.partyId, result.guestId);
       saveActiveParty({ partyId: result.partyId, code: result.code, closed: false });
+      rememberParty({
+        partyId: result.partyId,
+        code: result.code,
+        role: "guest",
+        closed: false,
+      });
       navigate(`/party/${result.code}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
@@ -75,6 +88,10 @@ export function JoinPage() {
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit">{t("join.submit")}</button>
       </form>
+      <ClosedPartyList
+        title={t("join.pastParties")}
+        parties={listClosedGuestParties()}
+      />
     </main>
   );
 }

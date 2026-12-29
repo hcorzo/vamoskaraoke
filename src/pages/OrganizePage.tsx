@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ClosedPartyList } from "../components/ClosedPartyList";
 import { HoneypotField } from "../components/HoneypotField";
 import {
   MAX_DISPLAY_NAME_LENGTH,
@@ -9,7 +10,9 @@ import {
 import { createParty, fetchPartyByCode } from "../lib/partyApi";
 import { mapPartyError } from "../lib/partyErrors";
 import {
+  listClosedOrganizedParties,
   readActiveParty,
+  rememberParty,
   saveActiveParty,
   saveDisplayName,
   saveGuestId,
@@ -73,6 +76,13 @@ export function OrganizePage() {
       saveGuestId(result.partyId, result.guestId);
       saveOrganizerSecret(result.partyId, result.organizerSecret);
       saveActiveParty({ partyId: result.partyId, code: result.code, closed: false });
+      rememberParty({
+        partyId: result.partyId,
+        code: result.code,
+        role: "organizer",
+        closed: false,
+        organizerName: trimmedName,
+      });
       navigate(`/party/${result.code}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
@@ -99,6 +109,10 @@ export function OrganizePage() {
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit">{t("organize.create")}</button>
       </form>
+      <ClosedPartyList
+        title={t("organize.pastParties")}
+        parties={listClosedOrganizedParties()}
+      />
     </main>
   );
 }

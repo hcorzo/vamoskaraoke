@@ -5,8 +5,11 @@
     "repertoire": "Mi repertorio",
     "join": "Unirme a un karaoke",
     "returnParty": "Volver a mi karaoke",
-    "viewClosedParty": "Ver karaoke cerrado",
     "tagline": "Canta con tus amigos"
+  },
+  "footer": {
+    "copyright": "© 2026 Vamos Karaoke",
+    "email": "hcorzo@vamoskaraoke.com"
   },
   "nav": {
     "home": "Inicio"
@@ -36,7 +39,8 @@
     "name": "Tu nombre",
     "create": "Crear karaoke",
     "needName": "Escribe tu nombre.",
-    "codeLabel": "Código de la fiesta"
+    "codeLabel": "Código de la fiesta",
+    "pastParties": "Karaokes que organizaste"
   },
   "join": {
     "title": "Unirme a un karaoke",
@@ -45,7 +49,8 @@
     "submit": "Entrar",
     "needName": "Escribe tu nombre.",
     "needCode": "Escribe el código de 6 dígitos.",
-    "notFound": "No encontramos esa fiesta. Revisa el código."
+    "notFound": "No encontramos esa fiesta. Revisa el código.",
+    "pastParties": "Karaokes a los que te uniste"
   },
   "party": {
     "code": "Código",
@@ -79,7 +84,8 @@
     "updateFailed": "No se pudo actualizar la cola. Se muestra la última lista buena.",
     "waiting": "En espera",
     "done": "Cantada",
-    "needMembership": "Esta fiesta ya cerró. Solo quienes participaron pueden verla."
+    "needMembership": "Esta fiesta ya cerró. Solo quienes participaron pueden verla.",
+    "viewClosedCode": "Ver karaoke {{code}}"
   },
   "errors": {
     "notFound": "No encontramos esa fiesta. Revisa el código.",

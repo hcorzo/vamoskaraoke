@@ -50,6 +50,45 @@ test("filled honeypot does not join", async () => {
   expect(joinParty).not.toHaveBeenCalled();
 });
 
+test("join lists closed parties this phone attended as a guest", async () => {
+  await i18n.changeLanguage("es");
+  localStorage.setItem(
+    "vamoskaraoke.partyHistory",
+    JSON.stringify([
+      {
+        partyId: "guest-1",
+        code: "222222",
+        role: "guest",
+        closed: true,
+        organizerName: "Luis",
+        updatedAt: "2026-12-29T00:00:00.000Z",
+      },
+      {
+        partyId: "org-1",
+        code: "111111",
+        role: "organizer",
+        closed: true,
+        organizerName: "Ana",
+        updatedAt: "2026-12-29T00:00:00.000Z",
+      },
+    ]),
+  );
+
+  render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter>
+        <JoinPage />
+      </MemoryRouter>
+    </I18nextProvider>,
+  );
+
+  expect(screen.getByRole("link", { name: "Ver karaoke 222222" })).toHaveAttribute(
+    "href",
+    "/party/222222",
+  );
+  expect(screen.queryByRole("link", { name: "Ver karaoke 111111" })).not.toBeInTheDocument();
+});
+
 test("unknown code shows party not found", async () => {
   const user = userEvent.setup();
   vi.mocked(joinParty).mockRejectedValueOnce(new Error("party not found"));

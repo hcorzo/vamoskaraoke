@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -28,14 +28,18 @@ const cards = {
   },
 };
 
-function run(args) {
+function run(command, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(ffmpeg, args, { stdio: "inherit" });
+    const child = spawn(command, args, { stdio: "inherit" });
     child.on("exit", (code) => {
       if (code === 0) resolve();
-      else reject(new Error(`ffmpeg exited ${code}`));
+      else reject(new Error(`${command} exited ${code}`));
     });
   });
+}
+
+function runFfmpeg(args) {
+  return run(ffmpeg, args);
 }
 
 async function makeCard(browser, locale, name, title, subtitle, seconds) {
@@ -55,12 +59,18 @@ async function makeCard(browser, locale, name, title, subtitle, seconds) {
     </html>`);
   await page.waitForTimeout(seconds * 1000);
   await context.close();
-  const webm = path.join(videoDir, "card.webm");
-  const recorded = (await import("node:fs/promises")).readdir(videoDir);
-  const files = (await recorded).filter((file) => file.endsWith(".webm"));
-  const source = path.join(videoDir, files[0]);
+  const recorded = await readdir(videoDir);
+  const files = recorded.filter((file) => file.endsWith(".webm"));
+  const stats = await Promise.all(
+    files.map(async (file) => ({
+      file,
+      mtime: (await stat(path.join(videoDir, file))).mtimeMs,
+    })),
+  );
+  stats.sort((a, b) => b.mtime - a.mtime);
+  const source = path.join(videoDir, stats[0].file);
   const mp4 = path.join(promoDir, `${locale}-${name}.mp4`);
-  await run([
+  await runFfmpeg([
     "-y",
     "-i",
     source,
@@ -73,7 +83,7 @@ async function makeCard(browser, locale, name, title, subtitle, seconds) {
 }
 
 async function scaleClip(input, output) {
-  await run([
+  await runFfmpeg([
     "-y",
     "-i",
     input,
@@ -90,7 +100,7 @@ async function concat(files, output) {
     list,
     files.map((file) => `file '${file.replaceAll("\\", "/")}'`).join("\n"),
   );
-  await run([
+  await runFfmpeg([
     "-y",
     "-f",
     "concat",
@@ -102,26 +112,78 @@ async function concat(files, output) {
     "libx264",
     "-pix_fmt",
     "yuv420p",
+    "-an",
     "-movflags",
     "+faststart",
     output,
   ]);
 }
 
+async function muxAudio(video, audio, output) {
+  const muxed = output.replace(/\.mp4$/, "-mux.mp4");
+  await runFfmpeg([
+    "-y",
+    "-i",
+    video,
+    "-i",
+    audio,
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "160k",
+    "-shortest",
+    "-movflags",
+    "+faststart",
+    muxed,
+  ]);
+  await runFfmpeg(["-y", "-i", muxed, "-c", "copy", output]);
+}
+
 await mkdir(promoDir, { recursive: true });
+await run("python", [path.join(root, "scripts", "make-promo-audio.py")]);
 const browser = await chromium.launch();
 
 for (const locale of ["es", "en"]) {
   const text = cards[locale];
-  const open = await makeCard(browser, locale, "open", text.openTitle, text.openSub, 2.4);
-  const mid = await makeCard(browser, locale, "mid", text.midTitle, text.midSub, 2.2);
-  const end = await makeCard(browser, locale, "end", text.endTitle, text.endSub, 2.6);
+  const voice = JSON.parse(
+    await readFile(path.join(promoDir, `audio-${locale}`, "durations.json"), "utf8"),
+  );
+  const open = await makeCard(
+    browser,
+    locale,
+    "open",
+    text.openTitle,
+    text.openSub,
+    Math.max(2.4, voice.open + 0.55),
+  );
+  const mid = await makeCard(
+    browser,
+    locale,
+    "mid",
+    text.midTitle,
+    text.midSub,
+    Math.max(2.2, voice.mid + 0.55),
+  );
+  const end = await makeCard(
+    browser,
+    locale,
+    "end",
+    text.endTitle,
+    text.endSub,
+    Math.max(2.6, voice.end + 0.6),
+  );
   const host = path.join(promoDir, `${locale}-host.mp4`);
   const guest = path.join(promoDir, `${locale}-guest.mp4`);
   await scaleClip(path.join(promoDir, `${locale}-part-1.webm`), host);
   await scaleClip(path.join(promoDir, `${locale}-part-2.webm`), guest);
-  await concat(
-    [open, host, mid, guest, end],
+  const silent = path.join(promoDir, `vamoskaraoke-promo-${locale}-silent.mp4`);
+  await concat([open, host, mid, guest, end], silent);
+  await run("python", [path.join(root, "scripts", "make-promo-audio.py")]);
+  await muxAudio(
+    silent,
+    path.join(promoDir, `${locale}-promo-audio.m4a`),
     path.join(promoDir, `vamoskaraoke-promo-${locale}.mp4`),
   );
   console.log(`wrote vamoskaraoke-promo-${locale}.mp4`);

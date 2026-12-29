@@ -1,0 +1,305 @@
+"""Build original promo music and voiceover for the karaoke videos."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import subprocess
+import wave
+from pathlib import Path
+
+import edge_tts
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+PROMO = ROOT / "promo"
+FFMPEG = ROOT / "node_modules" / "ffmpeg-static" / "ffmpeg.exe"
+SR = 44100
+
+VOICES = {
+    "es": "es-MX-DaliaNeural",
+    "en": "en-US-JennyNeural",
+}
+LINES = {
+    "es": {
+        "open": "Vamos Karaoke sirve para organizar el karaoke de una fiesta. Nadie necesita crear una cuenta.",
+        "host": "Cada persona entra con su nombre y un código de seis dígitos. Guarda canciones en su repertorio, las agrega a la cola, y el organizador ordena quién canta.",
+        "mid": "Puedes copiar el código o compartirlo por WhatsApp.",
+        "guest": "Cuando te toca cantar, el teléfono te avisa.",
+        "end": "Entra a vamoskaraoke.com y organiza la fila. Todos pueden cantar.",
+    },
+    "en": {
+        "open": "Vamos Karaoke is for running karaoke at a party. Nobody needs to create an account.",
+        "host": "Each person joins with a name and a six-digit code. Guests keep a song list, add songs to the queue, and the organizer decides who sings next.",
+        "mid": "You can copy the code or share it on WhatsApp.",
+        "guest": "When it is your turn, the phone lets you know.",
+        "end": "Go to vamoskaraoke.com and run the queue. Everyone gets to sing.",
+    },
+}
+
+
+def ffmpeg_duration(path: Path) -> float:
+    result = subprocess.run(
+        [str(FFMPEG), "-i", str(path), "-hide_banner"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    for line in result.stderr.splitlines():
+        if "Duration:" in line:
+            stamp = line.split("Duration:")[1].split(",")[0].strip()
+            hours, minutes, seconds = stamp.split(":")
+            return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+    raise RuntimeError(f"Could not read duration for {path}")
+
+
+def write_wav(path: Path, samples: np.ndarray) -> None:
+    clipped = np.clip(samples, -1.0, 1.0)
+    pcm = (clipped * 32767.0).astype(np.int16)
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(SR)
+        handle.writeframes(pcm.tobytes())
+
+
+def read_wav(path: Path) -> np.ndarray:
+    with wave.open(str(path), "rb") as handle:
+        frames = handle.readframes(handle.getnframes())
+        audio = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+        if handle.getnchannels() == 2:
+            audio = audio.reshape(-1, 2).mean(axis=1)
+        if handle.getframerate() != SR:
+            raise RuntimeError(f"Unexpected sample rate in {path}")
+        return audio
+
+
+def env_exp(n: int, decay: float) -> np.ndarray:
+    t = np.arange(n) / SR
+    return np.exp(-t * decay)
+
+
+def place(mix: np.ndarray, start: float, clip: np.ndarray) -> None:
+    begin = int(start * SR)
+    end = min(len(mix), begin + len(clip))
+    if begin >= len(mix) or end <= begin:
+        return
+    mix[begin:end] += clip[: end - begin]
+
+
+def kick() -> np.ndarray:
+    n = int(SR * 0.30)
+    t = np.arange(n) / SR
+    freq = 138 * np.exp(-t * 16) + 40
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    body = np.sin(phase) * env_exp(n, 9.5)
+    click = np.sin(2 * np.pi * 1700 * t) * env_exp(n, 70) * 0.12
+    return (body + click) * 0.95
+
+
+def hat(open_hat: bool = False) -> np.ndarray:
+    n = int(SR * (0.11 if open_hat else 0.05))
+    noise = np.diff(np.random.randn(n), prepend=0.0)
+    return noise * env_exp(n, 16 if open_hat else 58) * (0.16 if open_hat else 0.10)
+
+
+def clap() -> np.ndarray:
+    n = int(SR * 0.16)
+    noise = np.diff(np.random.randn(n), prepend=0.0)
+    return noise * env_exp(n, 24) * 0.20
+
+
+def bass(freq: float, dur: float) -> np.ndarray:
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    sig = np.sin(2 * np.pi * freq * t) + 0.28 * np.sin(4 * np.pi * freq * t)
+    attack = np.minimum(1.0, t / 0.012)
+    return sig * attack * np.exp(-t * 2.8) * 0.24
+
+
+def stab(freqs: list[float], dur: float) -> np.ndarray:
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    sig = np.zeros(n)
+    for freq in freqs:
+        sig += 0.55 * np.sin(2 * np.pi * freq * t)
+        sig += 0.18 * np.sin(4 * np.pi * freq * t)
+    attack = np.minimum(1.0, t / 0.01)
+    return sig * attack * np.exp(-t * 3.6) * 0.07
+
+
+def lead(freq: float, dur: float) -> np.ndarray:
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    vibrato = 1 + 0.006 * np.sin(2 * np.pi * 5.5 * t)
+    sig = np.sin(2 * np.pi * freq * vibrato * t)
+    sig += 0.22 * np.sin(4 * np.pi * freq * t)
+    attack = np.minimum(1.0, t / 0.02)
+    return sig * attack * np.exp(-t * 2.4) * 0.09
+
+
+def make_music(duration: float) -> np.ndarray:
+    rng = np.random.default_rng(29)
+    np.random.seed(29)
+    n = int(SR * duration)
+    mix = np.zeros(n)
+    bpm = 118
+    beat = 60.0 / bpm
+    chords = [
+        [349.23, 440.00, 523.25],  # F
+        [261.63, 329.63, 392.00],  # C
+        [293.66, 349.23, 440.00],  # Dm
+        [233.08, 293.66, 349.23],  # Bb
+    ]
+    bass_notes = [87.31, 65.41, 73.42, 58.27]
+    hook = [523.25, 587.33, 698.46, 587.33, 523.25, 440.00, 523.25, 698.46]
+
+    t = 0.0
+    step = 0
+    while t < duration:
+        bar = (step // 4) % 4
+        beat_in_bar = step % 4
+        place(mix, t, kick() if beat_in_bar in (0, 2) else hat(True))
+        if beat_in_bar in (1, 3):
+            place(mix, t, clap())
+        place(mix, t, hat(False))
+        place(mix, t + beat / 2, hat(beat_in_bar == 3))
+        if beat_in_bar == 0:
+            place(mix, t, bass(bass_notes[bar], beat * 1.8))
+            place(mix, t, stab(chords[bar], beat * 1.6))
+        if beat_in_bar == 2:
+            place(mix, t, stab(chords[bar], beat * 1.2))
+        if step % 2 == 0:
+            place(mix, t, lead(hook[(step // 2) % len(hook)], beat * 0.9))
+        t += beat
+        step += 1
+
+    # Soft stereo-width shimmer using filtered noise, kept quiet.
+    shimmer = rng.normal(0, 0.015, n) * np.linspace(0.2, 1.0, n)
+    mix += shimmer
+
+    fade_in = int(0.35 * SR)
+    fade_out = int(1.15 * SR)
+    mix[:fade_in] *= np.linspace(0, 1, fade_in)
+    mix[-fade_out:] *= np.linspace(1, 0, fade_out)
+    peak = np.max(np.abs(mix)) or 1.0
+    return mix / peak * 0.72
+
+
+async def synth_line(text: str, voice: str, dest: Path) -> None:
+    communicate = edge_tts.Communicate(text, voice, rate="+8%")
+    await communicate.save(str(dest))
+
+
+def mp3_to_wav(src: Path, dest: Path) -> None:
+    subprocess.run(
+        [
+            str(FFMPEG),
+            "-y",
+            "-i",
+            str(src),
+            "-ac",
+            "1",
+            "-ar",
+            str(SR),
+            str(dest),
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+
+def duck(music: np.ndarray, windows: list[tuple[float, float]]) -> np.ndarray:
+    gain = np.full(len(music), 0.34)
+    fade = int(0.08 * SR)
+    for start, end in windows:
+        a = max(0, int(start * SR))
+        b = min(len(music), int(end * SR))
+        gain[a:b] = 0.13
+        if a - fade >= 0:
+            gain[a - fade : a] = np.linspace(0.34, 0.13, fade)
+        if b + fade <= len(music):
+            gain[b : b + fade] = np.linspace(0.13, 0.34, fade)
+    return music * gain
+
+
+async def build_locale(locale: str) -> dict[str, float]:
+    work = PROMO / f"audio-{locale}"
+    work.mkdir(parents=True, exist_ok=True)
+    durations: dict[str, float] = {}
+    for name, text in LINES[locale].items():
+        mp3 = work / f"{name}.mp3"
+        wav = work / f"{name}.wav"
+        await synth_line(text, VOICES[locale], mp3)
+        mp3_to_wav(mp3, wav)
+        durations[name] = ffmpeg_duration(wav)
+    (work / "durations.json").write_text(json.dumps(durations, indent=2), encoding="utf-8")
+    return durations
+
+
+def mix_locale(locale: str) -> Path:
+    parts = {
+        "open": PROMO / f"{locale}-open.mp4",
+        "host": PROMO / f"{locale}-host.mp4",
+        "mid": PROMO / f"{locale}-mid.mp4",
+        "guest": PROMO / f"{locale}-guest.mp4",
+        "end": PROMO / f"{locale}-end.mp4",
+    }
+    times = {name: ffmpeg_duration(path) for name, path in parts.items()}
+    total = sum(times.values())
+    starts = {
+        "open": 0.18,
+        "host": times["open"] + 0.2,
+        "mid": times["open"] + times["host"] + 0.12,
+        "guest": times["open"] + times["host"] + times["mid"] + 0.15,
+        "end": times["open"] + times["host"] + times["mid"] + times["guest"] + 0.12,
+    }
+
+    music = make_music(total + 0.05)[: int(total * SR)]
+    windows = []
+    voice = np.zeros(len(music))
+    work = PROMO / f"audio-{locale}"
+    for name in ("open", "host", "mid", "guest", "end"):
+        clip = read_wav(work / f"{name}.wav")
+        start = starts[name]
+        place(voice, start, clip * 0.95)
+        windows.append((start, start + len(clip) / SR + 0.08))
+
+    mixed = duck(music, windows) + voice
+    peak = np.max(np.abs(mixed)) or 1.0
+    mixed = mixed / peak * 0.89
+    wav_path = work / "mix.wav"
+    write_wav(wav_path, mixed)
+    m4a_path = PROMO / f"{locale}-promo-audio.m4a"
+    subprocess.run(
+        [
+            str(FFMPEG),
+            "-y",
+            "-i",
+            str(wav_path),
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            str(m4a_path),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    return m4a_path
+
+
+async def main() -> None:
+    PROMO.mkdir(parents=True, exist_ok=True)
+    for locale in ("es", "en"):
+        durations = await build_locale(locale)
+        print(f"{locale} voice durations: {durations}")
+        # Mix only after the assembled picture clips exist.
+        needed = [PROMO / f"{locale}-{part}.mp4" for part in ("open", "host", "mid", "guest", "end")]
+        if all(path.exists() for path in needed):
+            audio = mix_locale(locale)
+            print(f"wrote {audio.name}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

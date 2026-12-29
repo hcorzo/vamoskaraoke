@@ -24,6 +24,7 @@ import {
   readDisplayName,
   readGuestId,
   readOrganizerSecret,
+  rememberParty,
   saveActiveParty,
 } from "../storage/session";
 
@@ -67,6 +68,13 @@ export function PartyPage() {
       code: nextParty.code,
       closed: nextParty.isClosed,
     });
+    rememberParty({
+      partyId: nextParty.id,
+      code: nextParty.code,
+      role: readOrganizerSecret(nextParty.id) ? "organizer" : "guest",
+      closed: nextParty.isClosed,
+      organizerName: nextParty.organizerName,
+    });
     if (nextParty.isClosed) {
       markActivePartyClosed(nextParty.id);
     }
@@ -108,6 +116,13 @@ export function PartyPage() {
           partyId: nextParty.id,
           code: nextParty.code,
           closed: nextParty.isClosed,
+        });
+        rememberParty({
+          partyId: nextParty.id,
+          code: nextParty.code,
+          role: organizerSecret ? "organizer" : "guest",
+          closed: nextParty.isClosed,
+          organizerName: nextParty.organizerName,
         });
         await refreshQueue(nextParty.id, false);
         if (cancelled) {

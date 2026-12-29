@@ -22,3 +22,9 @@ promo/*-guest.mp4
 promo/*.txt
 promo/check-*.png
 promo/card-*
+promo/audio-es
+promo/audio-en
+promo/vo-test
+promo/*-promo-audio.m4a
+promo/*-silent.mp4
+promo/*-mux.mp4
