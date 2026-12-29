@@ -9,5 +9,10 @@ export function mapPartyError(message: string): string {
   if (value.includes("too long")) return "tooLong";
   if (value.includes("bot rejected")) return "botRejected";
   if (value.includes("client key required")) return "rateLimited";
+  if (value.includes("organizer login required")) return "loginRequired";
+  if (value.includes("email not confirmed")) return "emailNotConfirmed";
+  if (value.includes("invalid login")) return "invalidLogin";
+  if (value.includes("email taken")) return "emailTaken";
+  if (value.includes("weak password")) return "weakPassword";
   return "generic";
 }

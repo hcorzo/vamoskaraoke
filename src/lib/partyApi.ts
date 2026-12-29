@@ -1,10 +1,47 @@
 import type { PartyDetails, QueueItem } from "../domain/types";
+import { visitContext, type VisitSource } from "../domain/visit";
 import i18n from "../i18n";
 import { readClientKey } from "../storage/clientKey";
+import { getOrganizerAccessToken } from "./organizerAuth";
 import { supabase } from "./supabase";
 
 function currentLocale(): "es" | "en" {
   return i18n.language === "en" ? "en" : "es";
+}
+
+async function postUsageApi(
+  path: string,
+  body: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<unknown | null> {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...extraHeaders },
+      body: JSON.stringify(body),
+    });
+    const contentType = response.headers.get("content-type") ?? "";
+    if (
+      response.status === 404 ||
+      response.status === 405 ||
+      !contentType.includes("application/json")
+    ) {
+      return null;
+    }
+    const payload = (await response.json()) as { message?: string; error?: string };
+    if (response.status >= 500 && payload.error === "missing supabase env") {
+      return null;
+    }
+    if (!response.ok) {
+      throw new Error(payload.message || payload.error || "generic");
+    }
+    return payload;
+  } catch (err) {
+    if (err instanceof Error && err.message !== "Failed to fetch") {
+      throw err;
+    }
+    return null;
+  }
 }
 
 type QueueRow = {
@@ -108,12 +145,50 @@ export async function createParty(
   displayName: string,
   website = "",
 ): Promise<{ partyId: string; code: string; guestId: string; organizerSecret: string }> {
+  const visit = visitContext("create");
+  const accessToken = await getOrganizerAccessToken();
+  if (!accessToken) {
+    throw new Error("organizer login required");
+  }
+  const usageBody = {
+    displayName,
+    clientKey: readClientKey(),
+    website,
+    locale: currentLocale(),
+    device: visit.device,
+    timezone: visit.timezone,
+    source: visit.source,
+  };
+  const apiResult = await postUsageApi("/api/create-party", usageBody, {
+    authorization: `Bearer ${accessToken}`,
+  });
+  if (apiResult) {
+    const row = firstRow(apiResult as CreatePartyRow | CreatePartyRow[] | null);
+    return {
+      partyId: row.party_id,
+      code: row.code,
+      guestId: row.guest_id,
+      organizerSecret: row.organizer_secret,
+    };
+  }
+
   let { data, error } = await supabase.rpc("create_party", {
     p_display_name: displayName,
     p_client_key: readClientKey(),
     p_website: website,
     p_locale: currentLocale(),
+    p_device: visit.device,
+    p_timezone: visit.timezone,
+    p_source: visit.source,
   });
+  if (missingRpc(error)) {
+    ({ data, error } = await supabase.rpc("create_party", {
+      p_display_name: displayName,
+      p_client_key: readClientKey(),
+      p_website: website,
+      p_locale: currentLocale(),
+    }));
+  }
   if (missingRpc(error)) {
     ({ data, error } = await supabase.rpc("create_party", {
       p_display_name: displayName,
@@ -140,14 +215,48 @@ export async function joinParty(
   code: string,
   displayName: string,
   website = "",
+  source: VisitSource = "typed_code",
 ): Promise<{ partyId: string; code: string; guestId: string }> {
+  const visit = visitContext(source === "create" ? "typed_code" : source);
+  const usageBody = {
+    code,
+    displayName,
+    clientKey: readClientKey(),
+    website,
+    locale: currentLocale(),
+    device: visit.device,
+    timezone: visit.timezone,
+    source: visit.source,
+  };
+  const apiResult = await postUsageApi("/api/join-party", usageBody);
+  if (apiResult) {
+    const row = firstRow(apiResult as JoinPartyRow | JoinPartyRow[] | null);
+    return {
+      partyId: row.party_id,
+      code: row.code,
+      guestId: row.guest_id,
+    };
+  }
+
   let { data, error } = await supabase.rpc("join_party", {
     p_code: code,
     p_display_name: displayName,
     p_client_key: readClientKey(),
     p_website: website,
     p_locale: currentLocale(),
+    p_device: visit.device,
+    p_timezone: visit.timezone,
+    p_source: visit.source,
   });
+  if (missingRpc(error)) {
+    ({ data, error } = await supabase.rpc("join_party", {
+      p_code: code,
+      p_display_name: displayName,
+      p_client_key: readClientKey(),
+      p_website: website,
+      p_locale: currentLocale(),
+    }));
+  }
   if (missingRpc(error)) {
     ({ data, error } = await supabase.rpc("join_party", {
       p_code: code,

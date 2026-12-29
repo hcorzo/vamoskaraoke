@@ -9,6 +9,7 @@ import {
   requireDisplayName,
   requireTrimmed,
 } from "../domain/validation";
+import { joinSource } from "../domain/visit";
 import { joinParty } from "../lib/partyApi";
 import { mapPartyError } from "../lib/partyErrors";
 import {
@@ -47,7 +48,12 @@ export function JoinPage() {
     }
 
     try {
-      const result = await joinParty(trimmedCode, trimmedName, website);
+      const result = await joinParty(
+        trimmedCode,
+        trimmedName,
+        website,
+        joinSource(searchParams.toString() ? `?${searchParams.toString()}` : ""),
+      );
       saveDisplayName(trimmedName);
       saveGuestId(result.partyId, result.guestId);
       saveActiveParty({ partyId: result.partyId, code: result.code, closed: false });

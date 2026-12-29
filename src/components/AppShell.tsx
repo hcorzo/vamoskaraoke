@@ -18,11 +18,21 @@ export function AppShell({ children }: AppShellProps) {
       <DocumentLocale />
       <header className="app-header">
         <LanguageSwitch />
-        {showHomeLink ? (
-          <Link className="home-link" to="/">
-            {t("nav.home")}
-          </Link>
-        ) : null}
+        <div className="header-actions">
+          <a
+            className="donate-link"
+            href="https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("nav.donate")}
+          </a>
+          {showHomeLink ? (
+            <Link className="home-link" to="/">
+              {t("nav.home")}
+            </Link>
+          ) : null}
+        </div>
       </header>
       {children}
       <footer className="app-footer">

@@ -89,6 +89,28 @@ test("join lists closed parties this phone attended as a guest", async () => {
   expect(screen.queryByRole("link", { name: "Ver karaoke 111111" })).not.toBeInTheDocument();
 });
 
+test("shared join links are recorded as share_link", async () => {
+  const user = userEvent.setup();
+  vi.mocked(joinParty).mockResolvedValueOnce({
+    partyId: "party-1",
+    code: "123456",
+    guestId: "guest-1",
+  });
+  await i18n.changeLanguage("es");
+  render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter initialEntries={["/join?code=123456"]}>
+        <JoinPage />
+      </MemoryRouter>
+    </I18nextProvider>,
+  );
+
+  await user.type(screen.getByLabelText("Tu nombre"), "Luis");
+  await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+  expect(joinParty).toHaveBeenCalledWith("123456", "Luis", "", "share_link");
+});
+
 test("unknown code shows party not found", async () => {
   const user = userEvent.setup();
   vi.mocked(joinParty).mockRejectedValueOnce(new Error("party not found"));

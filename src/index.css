@@ -42,7 +42,8 @@ body {
 }
 
 .language-switch button,
-.home-link {
+.home-link,
+.donate-link {
   min-height: 40px;
   border-radius: 999px;
   border: 0;
@@ -52,6 +53,25 @@ body {
   font: inherit;
   font-weight: 700;
   padding: 0.35rem 0.85rem;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.donate-link,
+.donate-link[target="_blank"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #7c3aed;
 }
 
 .language-switch button[aria-pressed="true"] {

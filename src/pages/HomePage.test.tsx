@@ -65,6 +65,17 @@ test("home does not show a closed karaoke as a front-page action", async () => {
   ).toEqual(["Unirme a un karaoke", "Mi repertorio", "Organizar karaoke"]);
 });
 
+test("every page shows a PayPal donate link", async () => {
+  await i18n.changeLanguage("es");
+  renderHome();
+
+  expect(screen.getByRole("link", { name: "Donar" })).toHaveAttribute(
+    "href",
+    "https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW",
+  );
+  expect(screen.getByRole("link", { name: "Donar" })).toHaveAttribute("target", "_blank");
+});
+
 test("every page shows the copyright and contact email", async () => {
   await i18n.changeLanguage("es");
   renderHome();
@@ -88,5 +99,6 @@ test("language switch changes home actions to English and stores locale", async 
   expect(screen.getByRole("heading", { name: "Vamos Karaoke" })).toBeInTheDocument();
   expect(screen.getByText("Sing with your friends")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Organize karaoke" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Support us" })).toBeInTheDocument();
   expect(localStorage.getItem("vamoskaraoke.locale")).toBe("en");
 });

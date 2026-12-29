@@ -5,6 +5,7 @@ const locales = ["es", "en"] as const;
 const copy = {
   es: {
     tagline: "Canta con tus amigos",
+    donate: "Donar",
     organize: "Organizar karaoke",
     repertoire: "Mi repertorio",
     join: "Unirme a un karaoke",
@@ -15,6 +16,12 @@ const copy = {
     name: "Tu nombre",
     create: "Crear karaoke",
     needName: "Escribe tu nombre.",
+    email: "Correo",
+    password: "Contraseña",
+    signUp: "Crear cuenta",
+    signIn: "Entrar",
+    haveAccount: "Ya tengo cuenta",
+    needEmail: "Escribe un correo válido.",
     addSong: "Agregar canción",
     addToQueue: "Agregar a la cola",
     confirmAdd: "Sí, agregar",
@@ -42,6 +49,7 @@ const copy = {
   },
   en: {
     tagline: "Sing with your friends",
+    donate: "Support us",
     organize: "Organize karaoke",
     repertoire: "My repertoire",
     join: "Join a karaoke",
@@ -52,6 +60,12 @@ const copy = {
     name: "Your name",
     create: "Create karaoke",
     needName: "Enter your name.",
+    email: "Email",
+    password: "Password",
+    signUp: "Create account",
+    signIn: "Sign in",
+    haveAccount: "I already have an account",
+    needEmail: "Enter a valid email.",
     addSong: "Add a song",
     addToQueue: "Add to queue",
     confirmAdd: "Yes, add it",
@@ -101,6 +115,10 @@ for (const locale of locales) {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Vamos Karaoke" })).toBeVisible();
     await expect(page.getByText(text.tagline)).toBeVisible();
+    await expect(page.getByRole("link", { name: text.donate })).toHaveAttribute(
+      "href",
+      "https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW",
+    );
     await shot(page, project, locale, "home");
 
     await page.getByRole("link", { name: text.repertoire }).click();
@@ -136,6 +154,25 @@ for (const locale of locales) {
 
     await page.getByRole("link", { name: text.home }).click();
     await page.getByRole("link", { name: text.organize }).click();
+    await expect(page.getByLabel(text.email)).toBeVisible();
+    await expect(page.getByRole("button", { name: text.signUp })).toBeVisible();
+    await shot(page, project, locale, "organize-auth");
+    await page.getByRole("button", { name: text.signUp }).click();
+    await expect(page.getByRole("alert")).toHaveText(text.needEmail);
+    await shot(page, project, locale, "organize-auth-error");
+
+    const organizerEmail = process.env.PLAYWRIGHT_ORGANIZER_EMAIL;
+    const organizerPassword = process.env.PLAYWRIGHT_ORGANIZER_PASSWORD;
+    if (!organizerEmail || !organizerPassword) {
+      await shotBadJoin(page, project, locale, text);
+      return;
+    }
+
+    await page.getByRole("button", { name: text.haveAccount }).click();
+    await page.getByLabel(text.email).fill(organizerEmail!);
+    await page.getByLabel(text.password).fill(organizerPassword!);
+    await page.getByRole("button", { name: text.signIn }).click();
+    await expect(page.getByRole("button", { name: text.create })).toBeVisible();
     await shot(page, project, locale, "organize");
     await page.getByRole("button", { name: text.create }).click();
     await expect(page.getByRole("alert")).toHaveText(text.needName);

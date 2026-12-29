@@ -9,4 +9,6 @@ test("maps known party and cap errors", () => {
   expect(mapPartyError("rate limited")).toBe("rateLimited");
   expect(mapPartyError("display name too long")).toBe("tooLong");
   expect(mapPartyError("bot rejected")).toBe("botRejected");
+  expect(mapPartyError("organizer login required")).toBe("loginRequired");
+  expect(mapPartyError("email not confirmed")).toBe("emailNotConfirmed");
 });

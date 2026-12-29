@@ -12,7 +12,8 @@
     "email": "hcorzo@vamoskaraoke.com"
   },
   "nav": {
-    "home": "Inicio"
+    "home": "Inicio",
+    "donate": "Donar"
   },
   "language": {
     "label": "Idioma",
@@ -54,7 +55,25 @@
     "create": "Crear karaoke",
     "needName": "Escribe tu nombre.",
     "codeLabel": "Código de la fiesta",
-    "pastParties": "Karaokes que organizaste"
+    "pastParties": "Karaokes que organizaste",
+    "email": "Correo",
+    "password": "Contraseña",
+    "newPassword": "Nueva contraseña",
+    "signUp": "Crear cuenta",
+    "signIn": "Entrar",
+    "signOut": "Cerrar sesión",
+    "needAccount": "Para organizar un karaoke, crea una cuenta y confirma tu correo.",
+    "haveAccount": "Entra con tu correo para organizar un karaoke.",
+    "needAccountAction": "Crear una cuenta",
+    "haveAccountAction": "Ya tengo cuenta",
+    "needEmail": "Escribe un correo válido.",
+    "needPassword": "La contraseña debe tener al menos 8 caracteres.",
+    "checkEmail": "Revisa tu correo para confirmar la cuenta.",
+    "resend": "Reenviar correo",
+    "forgotPassword": "Olvidé mi contraseña",
+    "sendReset": "Enviar enlace",
+    "resetSent": "Revisa tu correo para cambiar la contraseña.",
+    "savePassword": "Guardar contraseña"
   },
   "join": {
     "title": "Unirme a un karaoke",
@@ -112,6 +131,11 @@
     "tooLong": "Ese texto es demasiado largo.",
     "botRejected": "No se pudo completar la acción.",
     "repertoireFull": "Tu repertorio ya tiene el máximo de canciones.",
+    "loginRequired": "Entra con tu correo para organizar un karaoke.",
+    "emailNotConfirmed": "Confirma tu correo antes de organizar un karaoke.",
+    "invalidLogin": "El correo o la contraseña no coinciden.",
+    "emailTaken": "Ese correo ya tiene una cuenta. Entra con tu contraseña.",
+    "weakPassword": "La contraseña debe tener al menos 8 caracteres.",
     "generic": "No se pudo completar la acción."
   },
   "organizer": {
