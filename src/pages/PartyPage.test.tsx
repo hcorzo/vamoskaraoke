@@ -1,0 +1,217 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
+import { vi } from "vitest";
+import i18n from "../i18n";
+import { PartyPage } from "./PartyPage";
+
+vi.mock("../lib/partyApi", () => ({
+  fetchPartyByCode: vi.fn(),
+  fetchQueue: vi.fn(),
+  addQueueItem: vi.fn(),
+  subscribeQueue: vi.fn(() => () => undefined),
+  moveQueueItem: vi.fn(),
+  markCurrent: vi.fn(),
+  markDone: vi.fn(),
+}));
+
+import { addQueueItem, fetchPartyByCode, fetchQueue } from "../lib/partyApi";
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("vamoskaraoke.guest.party-1", "guest-1");
+  localStorage.setItem(
+    "vamoskaraoke.repertoire",
+    JSON.stringify([{ id: "s1", title: "Bésame Mucho", artist: "Consuelo Velázquez" }]),
+  );
+  vi.mocked(fetchPartyByCode).mockResolvedValue({ id: "party-1", code: "123456" });
+  vi.mocked(fetchQueue).mockResolvedValue([
+    {
+      id: "q1",
+      partyId: "party-1",
+      guestId: "guest-1",
+      displayName: "Ana",
+      title: "Cielito Lindo",
+      artist: "",
+      position: 1,
+      status: "waiting",
+    },
+  ]);
+});
+
+function renderParty() {
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter initialEntries={["/party/123456"]}>
+        <Routes>
+          <Route path="/party/:code" element={<PartyPage />} />
+        </Routes>
+      </MemoryRouter>
+    </I18nextProvider>,
+  );
+}
+
+test("guest sees queue and can add a repertoire song to the end", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  vi.mocked(addQueueItem).mockResolvedValue(undefined);
+  renderParty();
+
+  expect(await screen.findByText("Cielito Lindo")).toBeInTheDocument();
+  expect(screen.getByText("Tu lugar en la fila: 1")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Listo" })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Agregar a la cola" }));
+  expect(addQueueItem).toHaveBeenCalledWith(
+    expect.objectContaining({
+      partyId: "party-1",
+      guestId: "guest-1",
+      title: "Bésame Mucho",
+      artist: "Consuelo Velázquez",
+    }),
+  );
+});
+
+test("on-the-fly add asks whether to save to repertoire", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  vi.mocked(addQueueItem).mockResolvedValue(undefined);
+  renderParty();
+
+  await screen.findByText("Cielito Lindo");
+  await user.type(screen.getByLabelText("Título"), "La Bamba");
+  await user.click(screen.getByRole("button", { name: "Agregar otra canción" }));
+
+  expect(await screen.findByText("¿Guardar esta canción en tu repertorio?")).toBeInTheDocument();
+});
+
+test("organizer sees YouTube, reorder, mark current, and Listo", async () => {
+  localStorage.setItem("vamoskaraoke.organizer.party-1", "secret-1");
+  vi.mocked(fetchQueue).mockResolvedValue([
+    {
+      id: "q1",
+      partyId: "party-1",
+      guestId: "guest-1",
+      displayName: "Ana",
+      title: "Cielito Lindo",
+      artist: "",
+      position: 1,
+      status: "current",
+    },
+    {
+      id: "q2",
+      partyId: "party-1",
+      guestId: "guest-2",
+      displayName: "Luis",
+      title: "La Bamba",
+      artist: "Ritchie Valens",
+      position: 2,
+      status: "waiting",
+    },
+  ]);
+
+  await i18n.changeLanguage("es");
+  renderParty();
+
+  const youtube = await screen.findByRole("link", { name: "Buscar en YouTube" });
+  expect(youtube).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/results?search_query=" + encodeURIComponent("karaoke Cielito Lindo"),
+  );
+  expect(youtube).toHaveAttribute("target", "_blank");
+  expect(screen.getByRole("button", { name: "Listo" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Subir La Bamba" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Marcar actual La Bamba" })).toBeInTheDocument();
+});
+
+test("guest sees a your-turn popup when their song is current", async () => {
+  const user = userEvent.setup();
+  vi.mocked(fetchQueue).mockResolvedValue([
+    {
+      id: "q1",
+      partyId: "party-1",
+      guestId: "guest-1",
+      displayName: "Ana",
+      title: "Cielito Lindo",
+      artist: "",
+      position: 1,
+      status: "current",
+    },
+  ]);
+
+  await i18n.changeLanguage("es");
+  renderParty();
+
+  const dialog = await screen.findByRole("dialog", { name: "¡Te toca cantar!" });
+  expect(dialog).toHaveTextContent("Es tu turno. Sube a cantar: Cielito Lindo");
+
+  await user.click(screen.getByRole("button", { name: "Entendido" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("waiting guest does not see the your-turn popup", async () => {
+  await i18n.changeLanguage("es");
+  renderParty();
+
+  expect(await screen.findByText("Cielito Lindo")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("organizer waiting-song controls identify each song", async () => {
+  localStorage.setItem("vamoskaraoke.organizer.party-1", "secret-1");
+  vi.mocked(fetchQueue).mockResolvedValue([
+    {
+      id: "q1",
+      partyId: "party-1",
+      guestId: "guest-1",
+      displayName: "Ana",
+      title: "Cielito Lindo",
+      artist: "",
+      position: 1,
+      status: "current",
+    },
+    {
+      id: "q2",
+      partyId: "party-1",
+      guestId: "guest-2",
+      displayName: "Luis",
+      title: "La Bamba",
+      artist: "Ritchie Valens",
+      position: 2,
+      status: "waiting",
+    },
+    {
+      id: "q3",
+      partyId: "party-1",
+      guestId: "guest-3",
+      displayName: "Marta",
+      title: "Volver",
+      artist: "Carlos Gardel",
+      position: 3,
+      status: "waiting",
+    },
+  ]);
+
+  await i18n.changeLanguage("es");
+  renderParty();
+
+  const subirLaBamba = await screen.findByRole("button", { name: "Subir La Bamba" });
+  const bajarLaBamba = screen.getByRole("button", { name: "Bajar La Bamba" });
+  const marcarLaBamba = screen.getByRole("button", { name: "Marcar actual La Bamba" });
+  const subirVolver = screen.getByRole("button", { name: "Subir Volver" });
+  const bajarVolver = screen.getByRole("button", { name: "Bajar Volver" });
+  const marcarVolver = screen.getByRole("button", { name: "Marcar actual Volver" });
+
+  expect(subirLaBamba.closest("div")).toHaveTextContent("La Bamba");
+  expect(subirLaBamba.closest("div")).toHaveTextContent("Ritchie Valens");
+  expect(subirLaBamba.closest("div")).toHaveTextContent("Luis");
+  expect(bajarLaBamba.closest("div")).toHaveTextContent("La Bamba");
+  expect(marcarLaBamba.closest("div")).toHaveTextContent("La Bamba");
+
+  expect(subirVolver.closest("div")).toHaveTextContent("Volver");
+  expect(subirVolver.closest("div")).toHaveTextContent("Carlos Gardel");
+  expect(subirVolver.closest("div")).toHaveTextContent("Marta");
+  expect(bajarVolver.closest("div")).toHaveTextContent("Volver");
+  expect(marcarVolver.closest("div")).toHaveTextContent("Volver");
+});

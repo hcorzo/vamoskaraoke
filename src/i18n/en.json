@@ -1,0 +1,63 @@
+{
+  "appName": "Vamos Karaoke",
+  "home": {
+    "organize": "Organize karaoke",
+    "repertoire": "My repertoire",
+    "join": "Join a karaoke"
+  },
+  "language": {
+    "es": "ES",
+    "en": "EN"
+  },
+  "repertoire": {
+    "title": "My repertoire",
+    "songTitle": "Title",
+    "artist": "Artist (optional)",
+    "add": "Add",
+    "empty": "There are no songs on this phone yet.",
+    "needTitle": "Enter the song title.",
+    "loadFailed": "The saved repertoire could not be read.",
+    "saveFailed": "The song could not be saved."
+  },
+  "organize": {
+    "title": "Organize karaoke",
+    "name": "Your name",
+    "create": "Create karaoke",
+    "needName": "Enter your name.",
+    "codeLabel": "Party code"
+  },
+  "join": {
+    "title": "Join a karaoke",
+    "name": "Your name",
+    "code": "6-digit code",
+    "submit": "Join",
+    "needName": "Enter your name.",
+    "needCode": "Enter the 6-digit code.",
+    "notFound": "We could not find that party. Check the code."
+  },
+  "party": {
+    "code": "Code",
+    "queue": "Queue",
+    "nowSinging": "Now singing",
+    "yourTurn": "It's your turn to sing",
+    "yourTurnTitle": "It's your turn to sing!",
+    "yourTurnBody": "You're up. Time to sing: {{song}}",
+    "yourTurnDismiss": "Got it",
+    "placeInLine": "Your place in line: {{place}}",
+    "addToQueue": "Add to queue",
+    "addNewSong": "Add another song",
+    "saveToRepertoire": "Save this song to your repertoire?",
+    "saveYes": "Save",
+    "saveNo": "Don't save",
+    "emptyQueue": "The queue is empty.",
+    "updateFailed": "The queue could not update. Showing the last good list.",
+    "waiting": "Waiting"
+  },
+  "organizer": {
+    "youtube": "Search YouTube",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "markCurrent": "Mark current",
+    "done": "Done"
+  }
+}

@@ -1,0 +1,77 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
+import i18n from "../i18n";
+import { RepertoirePage } from "./RepertoirePage";
+
+beforeEach(() => localStorage.clear());
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function renderPage() {
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter>
+        <RepertoirePage />
+      </MemoryRouter>
+    </I18nextProvider>,
+  );
+}
+
+test("adds a song and keeps the form open when title is empty", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  renderPage();
+
+  await user.click(screen.getByRole("button", { name: "Agregar" }));
+  expect(screen.getByText("Escribe el título de la canción.")).toBeInTheDocument();
+
+  await user.type(screen.getByLabelText("Título"), "Bésame Mucho");
+  await user.type(screen.getByLabelText("Artista (opcional)"), "Consuelo Velázquez");
+  await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+  expect(screen.getByText("Bésame Mucho")).toBeInTheDocument();
+  expect(screen.getByText("Consuelo Velázquez")).toBeInTheDocument();
+});
+
+test("shows a translated error and does not overwrite unreadable repertoire storage", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  localStorage.setItem("vamoskaraoke.repertoire", "{bad");
+  renderPage();
+
+  expect(screen.getByRole("alert")).toHaveTextContent("No se pudo leer el repertorio guardado.");
+  expect(screen.queryByText("Todavía no hay canciones en este teléfono.")).not.toBeInTheDocument();
+
+  await user.type(screen.getByLabelText("Título"), "Bésame Mucho");
+  await user.type(screen.getByLabelText("Artista (opcional)"), "Consuelo Velázquez");
+  await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+  expect(screen.getByRole("alert")).toHaveTextContent("No se pudo leer el repertorio guardado.");
+  expect(localStorage.getItem("vamoskaraoke.repertoire")).toBe("{bad");
+  expect(screen.getByLabelText("Título")).toHaveValue("Bésame Mucho");
+  expect(screen.getByLabelText("Artista (opcional)")).toHaveValue("Consuelo Velázquez");
+});
+
+test("keeps the form and shows a translated error when saving fails", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  renderPage();
+
+  await user.type(screen.getByLabelText("Título"), "Bésame Mucho");
+  await user.type(screen.getByLabelText("Artista (opcional)"), "Consuelo Velázquez");
+
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("quota");
+  });
+
+  await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+  expect(screen.getByRole("alert")).toHaveTextContent("No se pudo guardar la canción.");
+  expect(screen.getByLabelText("Título")).toHaveValue("Bésame Mucho");
+  expect(screen.getByLabelText("Artista (opcional)")).toHaveValue("Consuelo Velázquez");
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
