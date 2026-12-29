@@ -3,19 +3,27 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { I18nextProvider } from "react-i18next";
 import i18n from "../i18n";
+import { AppShell } from "../components/AppShell";
 import { HomePage } from "./HomePage";
 
-test("Spanish home shows the three party actions by default", async () => {
-  await i18n.changeLanguage("es");
-  render(
+function renderHome() {
+  return render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
-        <HomePage />
+        <AppShell>
+          <HomePage />
+        </AppShell>
       </MemoryRouter>
     </I18nextProvider>,
   );
+}
+
+test("Spanish home shows the three party actions by default", async () => {
+  await i18n.changeLanguage("es");
+  renderHome();
 
   expect(screen.getByRole("heading", { name: "Vamos Karaoke" })).toBeInTheDocument();
+  expect(screen.getByText("Canta con tus amigos")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Organizar karaoke" })).toHaveAttribute("href", "/organize");
   expect(screen.getByRole("link", { name: "Mi repertorio" })).toHaveAttribute("href", "/repertoire");
   expect(screen.getByRole("link", { name: "Unirme a un karaoke" })).toHaveAttribute("href", "/join");
@@ -26,16 +34,12 @@ test("language switch changes home actions to English and stores locale", async 
   await i18n.changeLanguage("es");
   localStorage.removeItem("vamoskaraoke.locale");
 
-  render(
-    <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>
-    </I18nextProvider>,
-  );
+  renderHome();
 
   await user.click(screen.getByRole("button", { name: "EN" }));
 
+  expect(screen.getByRole("heading", { name: "Vamos Karaoke" })).toBeInTheDocument();
+  expect(screen.getByText("Sing with your friends")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Organize karaoke" })).toBeInTheDocument();
   expect(localStorage.getItem("vamoskaraoke.locale")).toBe("en");
 });

@@ -3,9 +3,14 @@
   "home": {
     "organize": "Organize karaoke",
     "repertoire": "My repertoire",
-    "join": "Join a karaoke"
+    "join": "Join a karaoke",
+    "tagline": "Sing with your friends"
+  },
+  "nav": {
+    "home": "Home"
   },
   "language": {
+    "label": "Language",
     "es": "ES",
     "en": "EN"
   },
@@ -14,7 +19,7 @@
     "songTitle": "Title",
     "artist": "Artist (optional)",
     "add": "Add",
-    "empty": "There are no songs on this phone yet.",
+    "empty": "There are no songs saved on this device yet.",
     "needTitle": "Enter the song title.",
     "loadFailed": "The saved repertoire could not be read.",
     "saveFailed": "The song could not be saved."

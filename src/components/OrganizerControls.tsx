@@ -43,15 +43,16 @@ export function OrganizerControls({
           {t("organizer.youtube")}
         </a>
       ) : null}
-      <button
-        type="button"
-        disabled={!current}
-        onClick={() => {
-          void run(() => markDone({ partyId, organizerSecret }));
-        }}
-      >
-        {t("organizer.done")}
-      </button>
+      {current ? (
+        <button
+          type="button"
+          onClick={() => {
+            void run(() => markDone({ partyId, organizerSecret }));
+          }}
+        >
+          {t("organizer.done")}
+        </button>
+      ) : null}
       {waiting.map((item) => (
         <div key={item.id}>
           <p>

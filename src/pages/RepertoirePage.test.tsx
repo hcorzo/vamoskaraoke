@@ -21,6 +21,16 @@ function renderPage() {
   );
 }
 
+test("empty repertoire uses device wording", async () => {
+  await i18n.changeLanguage("es");
+  renderPage();
+
+  expect(
+    screen.getByText("Todavía no hay canciones guardadas en este dispositivo."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Todavía no hay canciones en este teléfono.")).not.toBeInTheDocument();
+});
+
 test("adds a song and keeps the form open when title is empty", async () => {
   const user = userEvent.setup();
   await i18n.changeLanguage("es");
@@ -44,7 +54,9 @@ test("shows a translated error and does not overwrite unreadable repertoire stor
   renderPage();
 
   expect(screen.getByRole("alert")).toHaveTextContent("No se pudo leer el repertorio guardado.");
-  expect(screen.queryByText("Todavía no hay canciones en este teléfono.")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Todavía no hay canciones guardadas en este dispositivo."),
+  ).not.toBeInTheDocument();
 
   await user.type(screen.getByLabelText("Título"), "Bésame Mucho");
   await user.type(screen.getByLabelText("Artista (opcional)"), "Consuelo Velázquez");

@@ -3,9 +3,14 @@
   "home": {
     "organize": "Organizar karaoke",
     "repertoire": "Mi repertorio",
-    "join": "Unirme a un karaoke"
+    "join": "Unirme a un karaoke",
+    "tagline": "Canta con tus amigos"
+  },
+  "nav": {
+    "home": "Inicio"
   },
   "language": {
+    "label": "Idioma",
     "es": "ES",
     "en": "EN"
   },
@@ -14,7 +19,7 @@
     "songTitle": "Título",
     "artist": "Artista (opcional)",
     "add": "Agregar",
-    "empty": "Todavía no hay canciones en este teléfono.",
+    "empty": "Todavía no hay canciones guardadas en este dispositivo.",
     "needTitle": "Escribe el título de la canción.",
     "loadFailed": "No se pudo leer el repertorio guardado.",
     "saveFailed": "No se pudo guardar la canción."
