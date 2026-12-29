@@ -23,16 +23,20 @@ VOICES = {
 LINES = {
     "es": {
         "open": "Vamos Karaoke sirve para organizar el karaoke de una fiesta. Nadie necesita crear una cuenta.",
-        "host": "Cada persona entra con su nombre y un código de seis dígitos. Guarda canciones en su repertorio, las agrega a la cola, y el organizador ordena quién canta.",
-        "mid": "Puedes copiar el código o compartirlo por WhatsApp.",
-        "guest": "Cuando te toca cantar, el teléfono te avisa.",
+        "repertoire": "Primero guarda tus canciones en Mi repertorio. Se quedan en este teléfono.",
+        "organize": "Luego organiza el karaoke. Comparte el código, o envíalo por WhatsApp.",
+        "queue": "Agrega canciones a la cola. El organizador puede subirlas, bajarlas y marcar quién canta.",
+        "guest": "Tus amigos se unen con su nombre y el código de seis dígitos.",
+        "turn": "Cuando te toca cantar, el teléfono te avisa. Después puedes buscar la canción en YouTube.",
         "end": "Entra a vamoskaraoke.com y organiza la fila. Todos pueden cantar.",
     },
     "en": {
         "open": "Vamos Karaoke is for running karaoke at a party. Nobody needs to create an account.",
-        "host": "Each person joins with a name and a six-digit code. Guests keep a song list, add songs to the queue, and the organizer decides who sings next.",
-        "mid": "You can copy the code or share it on WhatsApp.",
-        "guest": "When it is your turn, the phone lets you know.",
+        "repertoire": "First, save your songs in My repertoire. They stay on this phone.",
+        "organize": "Then organize the karaoke. Share the code, or send it on WhatsApp.",
+        "queue": "Add songs to the queue. The organizer can move them and mark who sings.",
+        "guest": "Your friends join with their name and the six-digit code.",
+        "turn": "When it is your turn, the phone lets you know. Then you can search for the song on YouTube.",
         "end": "Go to vamoskaraoke.com and run the queue. Everyone gets to sing.",
     },
 }
@@ -186,8 +190,8 @@ def make_music(duration: float) -> np.ndarray:
     return mix / peak * 0.72
 
 
-async def synth_line(text: str, voice: str, dest: Path) -> None:
-    communicate = edge_tts.Communicate(text, voice, rate="+8%")
+async def synth_line(text: str, voice: str, dest: Path, rate: str = "+2%") -> None:
+    communicate = edge_tts.Communicate(text, voice, rate=rate)
     await communicate.save(str(dest))
 
 
@@ -230,7 +234,7 @@ async def build_locale(locale: str) -> dict[str, float]:
     for name, text in LINES[locale].items():
         mp3 = work / f"{name}.mp3"
         wav = work / f"{name}.wav"
-        await synth_line(text, VOICES[locale], mp3)
+        await synth_line(text, VOICES[locale], mp3, rate="-6%")
         mp3_to_wav(mp3, wav)
         durations[name] = ffmpeg_duration(wav)
     (work / "durations.json").write_text(json.dumps(durations, indent=2), encoding="utf-8")
@@ -240,26 +244,63 @@ async def build_locale(locale: str) -> dict[str, float]:
 def mix_locale(locale: str) -> Path:
     parts = {
         "open": PROMO / f"{locale}-open.mp4",
-        "host": PROMO / f"{locale}-host.mp4",
-        "mid": PROMO / f"{locale}-mid.mp4",
+        "step1": PROMO / f"{locale}-step1.mp4",
+        "repertoire": PROMO / f"{locale}-repertoire.mp4",
+        "step2": PROMO / f"{locale}-step2.mp4",
+        "organize": PROMO / f"{locale}-organize.mp4",
+        "step3": PROMO / f"{locale}-step3.mp4",
+        "queue": PROMO / f"{locale}-queue.mp4",
+        "step4": PROMO / f"{locale}-step4.mp4",
         "guest": PROMO / f"{locale}-guest.mp4",
+        "turn": PROMO / f"{locale}-turn.mp4",
         "end": PROMO / f"{locale}-end.mp4",
     }
     times = {name: ffmpeg_duration(path) for name, path in parts.items()}
     total = sum(times.values())
     starts = {
         "open": 0.18,
-        "host": times["open"] + 0.2,
-        "mid": times["open"] + times["host"] + 0.12,
-        "guest": times["open"] + times["host"] + times["mid"] + 0.15,
-        "end": times["open"] + times["host"] + times["mid"] + times["guest"] + 0.12,
+        "repertoire": times["open"] + times["step1"] + 0.2,
+        "organize": times["open"] + times["step1"] + times["repertoire"] + times["step2"] + 0.2,
+        "queue": (
+            times["open"]
+            + times["step1"]
+            + times["repertoire"]
+            + times["step2"]
+            + times["organize"]
+            + times["step3"]
+            + 0.2
+        ),
+        "guest": (
+            times["open"]
+            + times["step1"]
+            + times["repertoire"]
+            + times["step2"]
+            + times["organize"]
+            + times["step3"]
+            + times["queue"]
+            + times["step4"]
+            + 0.2
+        ),
+        "turn": (
+            times["open"]
+            + times["step1"]
+            + times["repertoire"]
+            + times["step2"]
+            + times["organize"]
+            + times["step3"]
+            + times["queue"]
+            + times["step4"]
+            + times["guest"]
+            + 0.2
+        ),
+        "end": total - times["end"] + 0.15,
     }
 
     music = make_music(total + 0.05)[: int(total * SR)]
     windows = []
     voice = np.zeros(len(music))
     work = PROMO / f"audio-{locale}"
-    for name in ("open", "host", "mid", "guest", "end"):
+    for name in ("open", "repertoire", "organize", "queue", "guest", "turn", "end"):
         clip = read_wav(work / f"{name}.wav")
         start = starts[name]
         place(voice, start, clip * 0.95)
@@ -295,7 +336,22 @@ async def main() -> None:
         durations = await build_locale(locale)
         print(f"{locale} voice durations: {durations}")
         # Mix only after the assembled picture clips exist.
-        needed = [PROMO / f"{locale}-{part}.mp4" for part in ("open", "host", "mid", "guest", "end")]
+        needed = [
+            PROMO / f"{locale}-{part}.mp4"
+            for part in (
+                "open",
+                "step1",
+                "repertoire",
+                "step2",
+                "organize",
+                "step3",
+                "queue",
+                "step4",
+                "guest",
+                "turn",
+                "end",
+            )
+        ]
         if all(path.exists() for path in needed):
             audio = mix_locale(locale)
             print(f"wrote {audio.name}")

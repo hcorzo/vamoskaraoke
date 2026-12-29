@@ -19,6 +19,16 @@ promo/*-mid.mp4
 promo/*-end.mp4
 promo/*-host.mp4
 promo/*-guest.mp4
+promo/*-repertoire.mp4
+promo/*-organize.mp4
+promo/*-queue.mp4
+promo/*-turn.mp4
+promo/*-step1.mp4
+promo/*-step2.mp4
+promo/*-step3.mp4
+promo/*-step4.mp4
+promo/*-state.json
+promo/*-code.txt
 promo/*.txt
 promo/check-*.png
 promo/card-*

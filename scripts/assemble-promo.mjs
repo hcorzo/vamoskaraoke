@@ -13,16 +13,28 @@ const cards = {
   es: {
     openTitle: "Vamos Karaoke",
     openSub: "Canta con tus amigos",
-    midTitle: "Comparte el código",
-    midSub: "Copia el código o envíalo por WhatsApp",
+    step1Title: "1. Guarda canciones",
+    step1Sub: "Tu repertorio se queda en este teléfono",
+    step2Title: "2. Crea la fiesta",
+    step2Sub: "Comparte el código o envíalo por WhatsApp",
+    step3Title: "3. Arma la cola",
+    step3Sub: "Agrega canciones y marca quién canta",
+    step4Title: "4. Tus amigos se unen",
+    step4Sub: "Entran con su nombre y el código",
     endTitle: "vamoskaraoke.com",
     endSub: "Organiza la fila. Todos cantan.",
   },
   en: {
     openTitle: "Vamos Karaoke",
     openSub: "Sing with your friends",
-    midTitle: "Share the code",
-    midSub: "Copy it or send it on WhatsApp",
+    step1Title: "1. Save songs",
+    step1Sub: "Your repertoire stays on this phone",
+    step2Title: "2. Create the party",
+    step2Sub: "Share the code or send it on WhatsApp",
+    step3Title: "3. Build the queue",
+    step3Sub: "Add songs and mark who sings",
+    step4Title: "4. Friends join in",
+    step4Sub: "They enter with a name and the code",
     endTitle: "vamoskaraoke.com",
     endSub: "Run the queue. Everyone sings.",
   },
@@ -156,30 +168,35 @@ for (const locale of ["es", "en"]) {
     "open",
     text.openTitle,
     text.openSub,
-    Math.max(2.4, voice.open + 0.55),
+    Math.max(3.2, voice.open + 0.7),
   );
-  const mid = await makeCard(
-    browser,
-    locale,
-    "mid",
-    text.midTitle,
-    text.midSub,
-    Math.max(2.2, voice.mid + 0.55),
-  );
+  const step1 = await makeCard(browser, locale, "step1", text.step1Title, text.step1Sub, 3.2);
+  const step2 = await makeCard(browser, locale, "step2", text.step2Title, text.step2Sub, 3.2);
+  const step3 = await makeCard(browser, locale, "step3", text.step3Title, text.step3Sub, 3.2);
+  const step4 = await makeCard(browser, locale, "step4", text.step4Title, text.step4Sub, 3.2);
   const end = await makeCard(
     browser,
     locale,
     "end",
     text.endTitle,
     text.endSub,
-    Math.max(2.6, voice.end + 0.6),
+    Math.max(3.2, voice.end + 0.7),
   );
-  const host = path.join(promoDir, `${locale}-host.mp4`);
+  const repertoire = path.join(promoDir, `${locale}-repertoire.mp4`);
+  const organize = path.join(promoDir, `${locale}-organize.mp4`);
+  const queue = path.join(promoDir, `${locale}-queue.mp4`);
   const guest = path.join(promoDir, `${locale}-guest.mp4`);
-  await scaleClip(path.join(promoDir, `${locale}-part-1.webm`), host);
-  await scaleClip(path.join(promoDir, `${locale}-part-2.webm`), guest);
+  const turn = path.join(promoDir, `${locale}-turn.mp4`);
+  await scaleClip(path.join(promoDir, `${locale}-repertoire.webm`), repertoire);
+  await scaleClip(path.join(promoDir, `${locale}-organize.webm`), organize);
+  await scaleClip(path.join(promoDir, `${locale}-queue.webm`), queue);
+  await scaleClip(path.join(promoDir, `${locale}-guest.webm`), guest);
+  await scaleClip(path.join(promoDir, `${locale}-turn.webm`), turn);
   const silent = path.join(promoDir, `vamoskaraoke-promo-${locale}-silent.mp4`);
-  await concat([open, host, mid, guest, end], silent);
+  await concat(
+    [open, step1, repertoire, step2, organize, step3, queue, step4, guest, turn, end],
+    silent,
+  );
   await run("python", [path.join(root, "scripts", "make-promo-audio.py")]);
   await muxAudio(
     silent,
