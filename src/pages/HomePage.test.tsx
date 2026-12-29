@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { I18nextProvider } from "react-i18next";
@@ -18,6 +19,10 @@ function renderHome() {
   );
 }
 
+beforeEach(() => {
+  localStorage.clear();
+});
+
 test("Spanish home shows the three party actions by default", async () => {
   await i18n.changeLanguage("es");
   renderHome();
@@ -27,6 +32,25 @@ test("Spanish home shows the three party actions by default", async () => {
   expect(screen.getByRole("link", { name: "Organizar karaoke" })).toHaveAttribute("href", "/organize");
   expect(screen.getByRole("link", { name: "Mi repertorio" })).toHaveAttribute("href", "/repertoire");
   expect(screen.getByRole("link", { name: "Unirme a un karaoke" })).toHaveAttribute("href", "/join");
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Unirme a un karaoke",
+    "Mi repertorio",
+    "Organizar karaoke",
+  ]);
+});
+
+test("home offers a return link when this phone already has a party", async () => {
+  await i18n.changeLanguage("es");
+  localStorage.setItem(
+    "vamoskaraoke.activeParty",
+    JSON.stringify({ partyId: "party-1", code: "468253", closed: false }),
+  );
+  renderHome();
+
+  expect(screen.getByRole("link", { name: "Volver a mi karaoke" })).toHaveAttribute(
+    "href",
+    "/party/468253",
+  );
 });
 
 test("language switch changes home actions to English and stores locale", async () => {

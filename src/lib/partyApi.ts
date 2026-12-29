@@ -1,4 +1,5 @@
-import type { QueueItem } from "../domain/types";
+import type { PartyDetails, QueueItem } from "../domain/types";
+import { readClientKey } from "../storage/clientKey";
 import { supabase } from "./supabase";
 
 type QueueRow = {
@@ -10,6 +11,8 @@ type QueueRow = {
   artist: string;
   position: number;
   status: "waiting" | "current" | "done";
+  added_at?: string | null;
+  current_at?: string | null;
 };
 
 type CreatePartyRow = {
@@ -25,10 +28,28 @@ type JoinPartyRow = {
   guest_id: string;
 };
 
+type PartyRow = {
+  id: string;
+  code: string;
+  organizer_name?: string | null;
+  closed_at?: string | null;
+  created_at?: string | null;
+  is_closed?: boolean | null;
+};
+
 function throwOnError(error: { message: string } | null): void {
   if (error) {
     throw new Error(error.message);
   }
+}
+
+function missingRpc(error: { message: string } | null): boolean {
+  const message = error?.message.toLowerCase() ?? "";
+  return (
+    message.includes("could not find the function") ||
+    message.includes("schema cache") ||
+    message.includes("does not exist")
+  );
 }
 
 function firstRow<T>(data: T | T[] | null): T {
@@ -39,16 +60,31 @@ function firstRow<T>(data: T | T[] | null): T {
   return row;
 }
 
-function mapQueueItem(row: {
-  id: string;
-  party_id: string;
-  guest_id: string;
-  display_name: string;
-  title: string;
-  artist: string;
-  position: number;
-  status: "waiting" | "current" | "done";
-}): QueueItem {
+function partyClosed(row: PartyRow): boolean {
+  if (typeof row.is_closed === "boolean") {
+    return row.is_closed;
+  }
+  if (row.closed_at) {
+    return true;
+  }
+  if (!row.created_at) {
+    return false;
+  }
+  return Date.now() - new Date(row.created_at).getTime() > 36 * 60 * 60 * 1000;
+}
+
+function mapParty(row: PartyRow): PartyDetails {
+  return {
+    id: row.id,
+    code: String(row.code).trim(),
+    organizerName: row.organizer_name?.trim() ?? "",
+    closedAt: row.closed_at ?? null,
+    createdAt: row.created_at ?? null,
+    isClosed: partyClosed(row),
+  };
+}
+
+function mapQueueItem(row: QueueRow): QueueItem {
   return {
     id: row.id,
     partyId: row.party_id,
@@ -58,15 +94,25 @@ function mapQueueItem(row: {
     artist: row.artist,
     position: row.position,
     status: row.status,
+    addedAt: row.added_at ?? undefined,
+    currentAt: row.current_at ?? null,
   };
 }
 
 export async function createParty(
   displayName: string,
+  website = "",
 ): Promise<{ partyId: string; code: string; guestId: string; organizerSecret: string }> {
-  const { data, error } = await supabase.rpc("create_party", {
+  let { data, error } = await supabase.rpc("create_party", {
     p_display_name: displayName,
+    p_client_key: readClientKey(),
+    p_website: website,
   });
+  if (missingRpc(error)) {
+    ({ data, error } = await supabase.rpc("create_party", {
+      p_display_name: displayName,
+    }));
+  }
   throwOnError(error);
   const row = firstRow(data as CreatePartyRow | CreatePartyRow[] | null);
   return {
@@ -80,11 +126,20 @@ export async function createParty(
 export async function joinParty(
   code: string,
   displayName: string,
+  website = "",
 ): Promise<{ partyId: string; code: string; guestId: string }> {
-  const { data, error } = await supabase.rpc("join_party", {
+  let { data, error } = await supabase.rpc("join_party", {
     p_code: code,
     p_display_name: displayName,
+    p_client_key: readClientKey(),
+    p_website: website,
   });
+  if (missingRpc(error)) {
+    ({ data, error } = await supabase.rpc("join_party", {
+      p_code: code,
+      p_display_name: displayName,
+    }));
+  }
   throwOnError(error);
   const row = firstRow(data as JoinPartyRow | JoinPartyRow[] | null);
   return {
@@ -94,26 +149,32 @@ export async function joinParty(
   };
 }
 
-export async function fetchPartyByCode(
-  code: string,
-): Promise<{ id: string; code: string }> {
+export async function fetchPartyByCode(code: string): Promise<PartyDetails> {
+  const rpc = await supabase.rpc("get_party_by_code", {
+    p_code: code,
+  });
+  if (!missingRpc(rpc.error)) {
+    throwOnError(rpc.error);
+    return mapParty(firstRow(rpc.data as PartyRow | PartyRow[] | null));
+  }
+
   const { data, error } = await supabase
     .from("parties")
-    .select("id, code")
+    .select("id, code, organizer_name, closed_at, created_at")
     .eq("code", code)
     .maybeSingle();
   throwOnError(error);
   if (!data) {
     throw new Error("party not found");
   }
-  return { id: data.id, code: String(data.code).trim() };
+  return mapParty(data as PartyRow);
 }
 
 export async function fetchQueue(partyId: string): Promise<QueueItem[]> {
   const { data, error } = await supabase
     .from("queue_items")
     .select(
-      "id, party_id, guest_id, display_name, title, artist, position, status",
+      "id, party_id, guest_id, display_name, title, artist, position, status, added_at, current_at",
     )
     .eq("party_id", partyId)
     .order("position", { ascending: true });
@@ -127,14 +188,26 @@ export async function addQueueItem(input: {
   displayName: string;
   title: string;
   artist: string;
+  website?: string;
 }): Promise<void> {
-  const { error } = await supabase.rpc("add_queue_item", {
+  let { error } = await supabase.rpc("add_queue_item", {
     p_party_id: input.partyId,
     p_guest_id: input.guestId,
     p_display_name: input.displayName,
     p_title: input.title,
     p_artist: input.artist,
+    p_client_key: readClientKey(),
+    p_website: input.website ?? "",
   });
+  if (missingRpc(error)) {
+    ({ error } = await supabase.rpc("add_queue_item", {
+      p_party_id: input.partyId,
+      p_guest_id: input.guestId,
+      p_display_name: input.displayName,
+      p_title: input.title,
+      p_artist: input.artist,
+    }));
+  }
   throwOnError(error);
 }
 
@@ -177,6 +250,17 @@ export async function markDone(input: {
   throwOnError(error);
 }
 
+export async function closeParty(input: {
+  partyId: string;
+  organizerSecret: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc("close_party", {
+    p_party_id: input.partyId,
+    p_secret: input.organizerSecret,
+  });
+  throwOnError(error);
+}
+
 export function subscribeQueue(
   partyId: string,
   onChange: () => void,
@@ -186,6 +270,24 @@ export function subscribeQueue(
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "queue_items", filter: `party_id=eq.${partyId}` },
+      () => onChange(),
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+export function subscribeParty(
+  partyId: string,
+  onChange: () => void,
+): () => void {
+  const channel = supabase
+    .channel(`party-row-${partyId}`)
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "parties", filter: `id=eq.${partyId}` },
       () => onChange(),
     )
     .subscribe();

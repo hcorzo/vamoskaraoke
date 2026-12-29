@@ -15,7 +15,10 @@ const copy = {
     name: "Tu nombre",
     create: "Crear karaoke",
     needName: "Escribe tu nombre.",
+    addSong: "Agregar canción",
     addToQueue: "Agregar a la cola",
+    confirmAdd: "Sí, agregar",
+    copyCode: "Copiar código",
     place: "Tu lugar en la fila: 1",
     yourTurn: "¡Te toca cantar!",
     dismiss: "Entendido",
@@ -37,7 +40,10 @@ const copy = {
     name: "Your name",
     create: "Create karaoke",
     needName: "Enter your name.",
+    addSong: "Add a song",
     addToQueue: "Add to queue",
+    confirmAdd: "Yes, add it",
+    copyCode: "Copy code",
     place: "Your place in line: 1",
     yourTurn: "It's your turn to sing!",
     dismiss: "Got it",
@@ -93,13 +99,17 @@ for (const locale of locales) {
     await page.getByLabel(text.name).fill("Ana");
     await page.getByRole("button", { name: text.create }).click();
     await expect(page.getByRole("heading", { name: "Vamos Karaoke" })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.copyCode })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.addSong })).toBeVisible();
     await shot(page, project, locale, "party-empty");
 
     const codeText = await page.locator("main p").first().innerText();
     const code = codeText.match(/\d{6}/)?.[0];
     expect(code).toBeTruthy();
 
+    await page.getByRole("button", { name: text.addSong }).click();
     await page.getByRole("button", { name: text.addToQueue }).first().click();
+    await page.getByRole("button", { name: text.confirmAdd }).click();
     await expect(page.getByText(text.place)).toBeVisible();
     await shot(page, project, locale, "party-waiting");
 
@@ -134,6 +144,7 @@ async function shotGuest(
   await page.getByLabel(text.code).fill(code);
   await page.getByRole("button", { name: text.enter }).click();
   await expect(page.getByText("Bésame Mucho", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: text.addSong })).toBeVisible();
   await expect(page.getByRole("button", { name: text.done })).toHaveCount(0);
   await shot(page, project, locale, "party-guest");
   await context.close();

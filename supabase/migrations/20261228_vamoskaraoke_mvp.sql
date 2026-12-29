@@ -45,8 +45,9 @@ create or replace function public.hash_secret(secret text)
 returns text
 language sql
 immutable
+set search_path = public, extensions
 as $$
-  select encode(digest(secret, 'sha256'), 'hex');
+  select encode(extensions.digest(secret, 'sha256'), 'hex');
 $$;
 
 create or replace function public.require_organizer(p_party_id uuid, p_secret text)

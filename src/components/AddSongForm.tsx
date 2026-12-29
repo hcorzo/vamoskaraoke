@@ -1,14 +1,27 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { RepertoireSong } from "../domain/types";
-import { requireTrimmed } from "../domain/validation";
+import {
+  MAX_ARTIST_LENGTH,
+  MAX_SONG_TITLE_LENGTH,
+  requireSongTitle,
+  trimArtist,
+} from "../domain/validation";
 import { addQueueItem } from "../lib/partyApi";
-import { addRepertoireSong, loadRepertoire } from "../storage/repertoire";
+import { mapPartyError } from "../lib/partyErrors";
+import {
+  addRepertoireSong,
+  filterRepertoire,
+  loadRepertoire,
+} from "../storage/repertoire";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { HoneypotField } from "./HoneypotField";
 
 type AddSongFormProps = {
   partyId: string;
   guestId: string;
   displayName: string;
+  organizerName: string;
   onAdded: () => void;
   onAddFailed: () => void;
 };
@@ -21,28 +34,41 @@ function readStoredRepertoire(): { songs: RepertoireSong[]; unreadable: boolean 
   }
 }
 
+function songLabel(title: string, artist: string): string {
+  return artist ? `${title} — ${artist}` : title;
+}
+
 export function AddSongForm({
   partyId,
   guestId,
   displayName,
+  organizerName,
   onAdded,
   onAddFailed,
 }: AddSongFormProps) {
   const { t } = useTranslation();
   const initial = readStoredRepertoire();
   const [songs, setSongs] = useState<RepertoireSong[]>(initial.songs);
-  const [storageUnreadable, setStorageUnreadable] = useState(initial.unreadable);
+  const [storageUnreadable] = useState(initial.unreadable);
+  const [filter, setFilter] = useState("");
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(
     initial.unreadable ? t("repertoire.loadFailed") : null,
   );
-  const [pendingSave, setPendingSave] = useState<{
-    title: string;
-    artist: string;
-  } | null>(null);
+  const [pendingSong, setPendingSong] = useState<{ title: string; artist: string } | null>(
+    null,
+  );
+
+  const visibleSongs = useMemo(() => filterRepertoire(songs, filter), [songs, filter]);
 
   async function enqueue(songTitle: string, songArtist: string): Promise<boolean> {
+    if (website.trim()) {
+      setError(t("errors.botRejected"));
+      return false;
+    }
+
     try {
       await addQueueItem({
         partyId,
@@ -50,112 +76,163 @@ export function AddSongForm({
         displayName,
         title: songTitle,
         artist: songArtist,
+        website,
       });
       onAdded();
       return true;
-    } catch {
-      onAddFailed();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      const mapped = mapPartyError(message);
+      if (mapped === "generic") {
+        onAddFailed();
+      } else {
+        setError(t(`errors.${mapped}`));
+      }
       return false;
     }
   }
 
-  async function onAddRepertoireSong(song: RepertoireSong) {
-    setError(null);
-    await enqueue(song.title, song.artist);
+  function saveSong(songTitle: string, songArtist: string): boolean {
+    if (storageUnreadable) {
+      setError(t("repertoire.loadFailed"));
+      return false;
+    }
+    try {
+      setSongs(addRepertoireSong(songTitle, songArtist));
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        message.includes("repertoire full")
+          ? t("errors.repertoireFull")
+          : t("repertoire.saveFailed"),
+      );
+      return false;
+    }
   }
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function confirmPendingSong() {
+    if (!pendingSong) {
+      return;
+    }
+    const added = await enqueue(pendingSong.title, pendingSong.artist);
+    if (added) {
+      setPendingSong(null);
+    }
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>, saveToRepertoire: boolean) {
     event.preventDefault();
-    const trimmedTitle = requireTrimmed(title);
+    const trimmedTitle = requireSongTitle(title);
     if (!trimmedTitle) {
-      setError(t("repertoire.needTitle"));
+      setError(title.trim() ? t("errors.tooLong") : t("repertoire.needTitle"));
+      return;
+    }
+    const trimmedArtist = trimArtist(artist);
+    if (trimmedArtist === null) {
+      setError(t("errors.tooLong"));
       return;
     }
 
-    const trimmedArtist = artist.trim();
     const added = await enqueue(trimmedTitle, trimmedArtist);
     if (!added) {
+      return;
+    }
+    if (saveToRepertoire && !saveSong(trimmedTitle, trimmedArtist)) {
       return;
     }
 
     setTitle("");
     setArtist("");
     setError(null);
-    setPendingSave({ title: trimmedTitle, artist: trimmedArtist });
-  }
-
-  function onSaveYes() {
-    if (!pendingSave) {
-      return;
-    }
-    if (storageUnreadable) {
-      setError(t("repertoire.loadFailed"));
-      return;
-    }
-    try {
-      const next = addRepertoireSong(pendingSave.title, pendingSave.artist);
-      setSongs(next);
-      setPendingSave(null);
-      setError(null);
-    } catch {
-      try {
-        loadRepertoire();
-        setError(t("repertoire.saveFailed"));
-      } catch {
-        setStorageUnreadable(true);
-        setError(t("repertoire.loadFailed"));
-      }
-    }
-  }
-
-  function onSaveNo() {
-    setPendingSave(null);
   }
 
   return (
     <section>
+      {pendingSong ? (
+        <ConfirmDialog
+          title={t("party.confirmAddTitle")}
+          body={t("party.confirmAddBody", {
+            song: songLabel(pendingSong.title, pendingSong.artist),
+            name: organizerName || t("appName"),
+          })}
+          confirmLabel={t("party.confirmAdd")}
+          cancelLabel={t("party.cancel")}
+          onConfirm={() => {
+            void confirmPendingSong();
+          }}
+          onCancel={() => setPendingSong(null)}
+        />
+      ) : null}
       {storageUnreadable ? null : songs.length === 0 ? (
         <p>{t("repertoire.empty")}</p>
       ) : (
-        <ul>
-          {songs.map((song) => (
-            <li key={song.id}>
-              <span>{song.title}</span>
-              {song.artist ? <span>{song.artist}</span> : null}
-              <button type="button" onClick={() => void onAddRepertoireSong(song)}>
-                {t("party.addToQueue")}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <label htmlFor="party-repertoire-filter">{t("repertoire.filter")}</label>
+          <input
+            id="party-repertoire-filter"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+          {visibleSongs.length === 0 ? (
+            <p>{t("repertoire.noMatches")}</p>
+          ) : (
+            <ul>
+              {visibleSongs.map((song) => (
+                <li key={song.id}>
+                  <span>{song.title}</span>
+                  {song.artist ? <span>{song.artist}</span> : null}
+                  <button
+                    type="button"
+                    aria-label={`${t("party.addToQueue")} ${song.title}`}
+                    onClick={() => setPendingSong({ title: song.title, artist: song.artist })}
+                  >
+                    {t("party.addToQueue")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
-      <form onSubmit={(event) => void onSubmit(event)}>
+      <form
+        onSubmit={(event) => {
+          void onSubmit(event, false);
+        }}
+      >
         <label htmlFor="party-song-title">{t("repertoire.songTitle")}</label>
         <input
           id="party-song-title"
           value={title}
+          maxLength={MAX_SONG_TITLE_LENGTH}
           onChange={(event) => setTitle(event.target.value)}
         />
         <label htmlFor="party-song-artist">{t("repertoire.artist")}</label>
         <input
           id="party-song-artist"
           value={artist}
+          maxLength={MAX_ARTIST_LENGTH}
           onChange={(event) => setArtist(event.target.value)}
         />
+        <HoneypotField value={website} onChange={setWebsite} />
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit">{t("party.addNewSong")}</button>
+        <button type="submit">{t("party.addToQueue")}</button>
+        <button
+          type="button"
+          onClick={(event) => {
+            const form = event.currentTarget.form;
+            if (!form) {
+              return;
+            }
+            void onSubmit(
+              { preventDefault() {}, currentTarget: form } as FormEvent<HTMLFormElement>,
+              true,
+            );
+          }}
+        >
+          {t("party.addToQueueAndRepertoire")}
+        </button>
       </form>
-      {pendingSave ? (
-        <div>
-          <p>{t("party.saveToRepertoire")}</p>
-          <button type="button" onClick={onSaveYes}>
-            {t("party.saveYes")}
-          </button>
-          <button type="button" onClick={onSaveNo}>
-            {t("party.saveNo")}
-          </button>
-        </div>
-      ) : null}
     </section>
   );
 }

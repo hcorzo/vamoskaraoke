@@ -1,5 +1,6 @@
 node_modules
 dist
+.wrangler
 .env
 .env.local
 .dev.vars
@@ -9,3 +10,15 @@ e2e/screenshots
 test-results
 playwright-report
 blob-report
+promo/raw-es
+promo/raw-en
+promo/*.webm
+promo/*-part-*.mp4
+promo/*-open.mp4
+promo/*-mid.mp4
+promo/*-end.mp4
+promo/*-host.mp4
+promo/*-guest.mp4
+promo/*.txt
+promo/check-*.png
+promo/card-*

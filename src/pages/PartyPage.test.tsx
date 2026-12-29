@@ -11,9 +11,11 @@ vi.mock("../lib/partyApi", () => ({
   fetchQueue: vi.fn(),
   addQueueItem: vi.fn(),
   subscribeQueue: vi.fn(() => () => undefined),
+  subscribeParty: vi.fn(() => () => undefined),
   moveQueueItem: vi.fn(),
   markCurrent: vi.fn(),
   markDone: vi.fn(),
+  closeParty: vi.fn(),
 }));
 
 import { addQueueItem, fetchPartyByCode, fetchQueue } from "../lib/partyApi";
@@ -25,7 +27,14 @@ beforeEach(() => {
     "vamoskaraoke.repertoire",
     JSON.stringify([{ id: "s1", title: "Bésame Mucho", artist: "Consuelo Velázquez" }]),
   );
-  vi.mocked(fetchPartyByCode).mockResolvedValue({ id: "party-1", code: "123456" });
+  vi.mocked(fetchPartyByCode).mockResolvedValue({
+    id: "party-1",
+    code: "123456",
+    organizerName: "Ana",
+    closedAt: null,
+    createdAt: "2026-12-28T20:00:00.000Z",
+    isClosed: false,
+  });
   vi.mocked(fetchQueue).mockResolvedValue([
     {
       id: "q1",
@@ -61,8 +70,14 @@ test("guest sees queue and can add a repertoire song to the end", async () => {
   expect(await screen.findByText("Cielito Lindo")).toBeInTheDocument();
   expect(screen.getByText("Tu lugar en la fila: 1")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Listo" })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Título")).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "Agregar a la cola" }));
+  await user.click(screen.getByRole("button", { name: "Agregar canción" }));
+  await user.click(screen.getByRole("button", { name: "Agregar a la cola Bésame Mucho" }));
+  expect(screen.getByRole("dialog", { name: "¿Agregar esta canción?" })).toHaveTextContent(
+    "Organiza Ana",
+  );
+  await user.click(screen.getByRole("button", { name: "Sí, agregar" }));
   expect(addQueueItem).toHaveBeenCalledWith(
     expect.objectContaining({
       partyId: "party-1",
@@ -73,17 +88,23 @@ test("guest sees queue and can add a repertoire song to the end", async () => {
   );
 });
 
-test("on-the-fly add asks whether to save to repertoire", async () => {
+test("on-the-fly add can also save the song to the repertoire", async () => {
   const user = userEvent.setup();
   await i18n.changeLanguage("es");
   vi.mocked(addQueueItem).mockResolvedValue(undefined);
   renderParty();
 
   await screen.findByText("Cielito Lindo");
+  await user.click(screen.getByRole("button", { name: "Agregar canción" }));
   await user.type(screen.getByLabelText("Título"), "La Bamba");
-  await user.click(screen.getByRole("button", { name: "Agregar otra canción" }));
+  await user.click(screen.getByRole("button", { name: "Agregar a la cola y a mi repertorio" }));
 
-  expect(await screen.findByText("¿Guardar esta canción en tu repertorio?")).toBeInTheDocument();
+  expect(addQueueItem).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "La Bamba" }),
+  );
+  expect(JSON.parse(localStorage.getItem("vamoskaraoke.repertoire") ?? "[]")).toEqual(
+    expect.arrayContaining([expect.objectContaining({ title: "La Bamba" })]),
+  );
 });
 
 test("organizer sees YouTube, reorder, mark current, and Listo", async () => {

@@ -1,4 +1,5 @@
 import type { RepertoireSong } from "../domain/types";
+import { MAX_REPERTOIRE_SONGS } from "../domain/validation";
 import { REPERTOIRE_KEY } from "./keys";
 
 export function loadRepertoire(): RepertoireSong[] {
@@ -21,10 +22,46 @@ export function saveRepertoire(songs: RepertoireSong[]): void {
 }
 
 export function addRepertoireSong(title: string, artist: string): RepertoireSong[] {
+  const current = loadRepertoire();
+  const trimmedTitle = title.trim();
+  const trimmedArtist = artist.trim();
+  const duplicate = current.find(
+    (song) =>
+      song.title.toLowerCase() === trimmedTitle.toLowerCase() &&
+      song.artist.toLowerCase() === trimmedArtist.toLowerCase(),
+  );
+  if (duplicate) {
+    return current;
+  }
+  if (current.length >= MAX_REPERTOIRE_SONGS) {
+    throw new Error("repertoire full");
+  }
   const songs = [
-    ...loadRepertoire(),
-    { id: crypto.randomUUID(), title: title.trim(), artist: artist.trim() },
+    ...current,
+    {
+      id: crypto.randomUUID(),
+      title: trimmedTitle,
+      artist: trimmedArtist,
+      savedAt: new Date().toISOString(),
+    },
   ];
   saveRepertoire(songs);
   return songs;
+}
+
+export function removeRepertoireSong(songId: string): RepertoireSong[] {
+  const songs = loadRepertoire().filter((song) => song.id !== songId);
+  saveRepertoire(songs);
+  return songs;
+}
+
+export function filterRepertoire(songs: RepertoireSong[], query: string): RepertoireSong[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return songs;
+  }
+  return songs.filter(
+    (song) =>
+      song.title.toLowerCase().includes(needle) || song.artist.toLowerCase().includes(needle),
+  );
 }

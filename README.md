@@ -43,6 +43,8 @@ If you use Git integration instead of direct upload, set Pages environment varia
 
 The live site is `https://vamoskaraoke.com` and `https://www.vamoskaraoke.com`.
 
+After the first MVP migration, also run `supabase/migrations/20261228_vamoskaraoke_caps.sql` in the Supabase SQL editor. That file adds name and song length caps, party and queue limits, rate limits, a honeypot check, and party lookup by code. Then run `supabase/migrations/20261228_vamoskaraoke_caps_hash_fix.sql` so organizer secrets still hash correctly. Then run `supabase/migrations/20261228_vamoskaraoke_caps_join_fix.sql` if guest join reports an ambiguous `party_id`. Then run `supabase/migrations/20261228_vamoskaraoke_party_night.sql` for organizer names, close-party, timestamps, and the closed-party view.
+
 ## Custom domain
 
 `vamoskaraoke.com` and `www.vamoskaraoke.com` are attached to the `vamoskaraoke` Pages project. Confirm HTTPS loads the Spanish home page.

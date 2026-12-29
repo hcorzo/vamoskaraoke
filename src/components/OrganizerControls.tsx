@@ -10,6 +10,7 @@ type OrganizerControlsProps = {
   items: QueueItem[];
   onChanged: () => void;
   onFailed: () => void;
+  onClose: () => void;
 };
 
 export function OrganizerControls({
@@ -18,6 +19,7 @@ export function OrganizerControls({
   items,
   onChanged,
   onFailed,
+  onClose,
 }: OrganizerControlsProps) {
   const { t } = useTranslation();
   const current = currentSong(items);
@@ -109,6 +111,9 @@ export function OrganizerControls({
           </button>
         </div>
       ))}
+      <button type="button" onClick={onClose}>
+        {t("organizer.close")}
+      </button>
     </section>
   );
 }

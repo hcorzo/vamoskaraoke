@@ -1,22 +1,31 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { isSixDigitCode, requireTrimmed } from "../domain/validation";
+import { HoneypotField } from "../components/HoneypotField";
+import {
+  MAX_DISPLAY_NAME_LENGTH,
+  isSixDigitCode,
+  requireDisplayName,
+  requireTrimmed,
+} from "../domain/validation";
 import { joinParty } from "../lib/partyApi";
-import { saveDisplayName, saveGuestId } from "../storage/session";
+import { mapPartyError } from "../lib/partyErrors";
+import { saveActiveParty, saveDisplayName, saveGuestId } from "../storage/session";
 
 export function JoinPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(searchParams.get("code") ?? "");
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmedName = requireTrimmed(name);
+    const trimmedName = requireDisplayName(name);
     if (!trimmedName) {
-      setError(t("join.needName"));
+      setError(name.trim() ? t("errors.tooLong") : t("join.needName"));
       return;
     }
 
@@ -25,19 +34,21 @@ export function JoinPage() {
       setError(t("join.needCode"));
       return;
     }
+    if (website.trim()) {
+      setError(t("errors.botRejected"));
+      return;
+    }
 
     try {
-      const result = await joinParty(trimmedCode, trimmedName);
+      const result = await joinParty(trimmedCode, trimmedName, website);
       saveDisplayName(trimmedName);
       saveGuestId(result.partyId, result.guestId);
+      saveActiveParty({ partyId: result.partyId, code: result.code, closed: false });
       navigate(`/party/${result.code}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      if (message.includes("party not found")) {
-        setError(t("join.notFound"));
-        return;
-      }
-      setError(message || t("join.notFound"));
+      const mapped = mapPartyError(message);
+      setError(mapped === "notFound" ? t("join.notFound") : t(`errors.${mapped}`));
     }
   }
 
@@ -49,6 +60,7 @@ export function JoinPage() {
         <input
           id="join-name"
           value={name}
+          maxLength={MAX_DISPLAY_NAME_LENGTH}
           onChange={(event) => setName(event.target.value)}
         />
         <label htmlFor="join-code">{t("join.code")}</label>
@@ -59,6 +71,7 @@ export function JoinPage() {
           inputMode="numeric"
           autoComplete="one-time-code"
         />
+        <HoneypotField value={website} onChange={setWebsite} />
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit">{t("join.submit")}</button>
       </form>

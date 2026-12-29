@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { I18nextProvider } from "react-i18next";
@@ -45,6 +45,27 @@ test("adds a song and keeps the form open when title is empty", async () => {
 
   expect(screen.getByText("Bésame Mucho")).toBeInTheDocument();
   expect(screen.getByText("Consuelo Velázquez")).toBeInTheDocument();
+});
+
+test("filters and removes a repertoire song after confirmation", async () => {
+  const user = userEvent.setup();
+  await i18n.changeLanguage("es");
+  localStorage.setItem(
+    "vamoskaraoke.repertoire",
+    JSON.stringify([
+      { id: "s1", title: "Bésame Mucho", artist: "Consuelo Velázquez" },
+      { id: "s2", title: "Cielito Lindo", artist: "" },
+    ]),
+  );
+  renderPage();
+
+  await user.type(screen.getByLabelText("Buscar en tu repertorio"), "Cielito");
+  expect(screen.getByText("Cielito Lindo")).toBeInTheDocument();
+  expect(screen.queryByText("Bésame Mucho")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Quitar Cielito Lindo" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Quitar" }));
+  expect(screen.queryByText("Cielito Lindo")).not.toBeInTheDocument();
 });
 
 test("shows a translated error and does not overwrite unreadable repertoire storage", async () => {

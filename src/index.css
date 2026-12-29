@@ -95,6 +95,17 @@ p {
   margin: 0;
 }
 
+.meta {
+  font-size: 0.85rem;
+  opacity: 0.86;
+}
+
+.share-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .tagline {
   margin-top: -0.4rem;
   font-size: 1.05rem;
@@ -211,6 +222,14 @@ a[target="_blank"] {
   text-decoration: none;
 }
 
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 [role="alert"] {
   padding: 0.75rem 0.9rem;
   border-radius: 14px;
@@ -252,6 +271,11 @@ a[target="_blank"] {
   background: #7c3aed;
   color: #fff;
   border: 0;
+}
+
+.dialog button.dialog-cancel {
+  background: #efe7ff;
+  color: #5b21b6;
 }
 
 @media (min-width: 720px) {
