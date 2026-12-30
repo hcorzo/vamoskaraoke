@@ -75,7 +75,7 @@ test("every page shows a PayPal donate link", async () => {
 
   expect(screen.getByRole("link", { name: "Donar" })).toHaveAttribute(
     "href",
-    "https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW",
+    "https://www.paypal.com/donate/?hosted_button_id=MQNYEN6LY3KPQ",
   );
   expect(screen.getByRole("link", { name: "Donar" })).toHaveAttribute("target", "_blank");
 });
@@ -100,9 +100,17 @@ test("language switch changes home actions to English and stores locale", async 
 
   await user.click(screen.getByRole("button", { name: "EN" }));
 
-  expect(screen.getByRole("heading", { name: "Vamos Karaoke" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Let's Do Karaoke" })).toBeInTheDocument();
   expect(screen.getByText("Sing with your friends")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Organize karaoke" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Support us" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Support us" })).toHaveAttribute(
+    "href",
+    "https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW",
+  );
+  expect(screen.getByText("© 2026 Let's Do Karaoke")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "hcorzo@letsdokaraoke.com" })).toHaveAttribute(
+    "href",
+    "mailto:hcorzo@letsdokaraoke.com",
+  );
   expect(localStorage.getItem("vamoskaraoke.locale")).toBe("en");
 });

@@ -1,5 +1,5 @@
 {
-  "appName": "Vamos Karaoke",
+  "appName": "Let's Do Karaoke",
   "home": {
     "organize": "Organize karaoke",
     "repertoire": "My repertoire",
@@ -8,8 +8,8 @@
     "tagline": "Sing with your friends"
   },
   "footer": {
-    "copyright": "© 2026 Vamos Karaoke",
-    "email": "hcorzo@vamoskaraoke.com"
+    "copyright": "© 2026 Let's Do Karaoke",
+    "email": "hcorzo@letsdokaraoke.com"
   },
   "nav": {
     "home": "Home",
@@ -92,7 +92,7 @@
     "copied": "Code copied.",
     "shareWhatsApp": "Share on WhatsApp",
     "shareWhatsAppShort": "WhatsApp",
-    "shareMessage": "Join my karaoke on Vamos Karaoke. Code: {{code}}. Open: {{url}}",
+    "shareMessage": "Join my karaoke on Let's Do Karaoke. Code: {{code}}. Open: {{url}}",
     "hostedBy": "Hosted by {{name}}",
     "queue": "Queue",
     "history": "Party songs",

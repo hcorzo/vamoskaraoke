@@ -13,6 +13,18 @@ function usageFromRequest(request) {
   };
 }
 
+async function ipHash(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (!ip) {
+    return null;
+  }
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
+}
+
 async function callRpc(env, name, body) {
   const url = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
   const key = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY;
@@ -57,5 +69,6 @@ export async function onRequestPost({ request, env }) {
     p_device: body.device ?? null,
     p_timezone: body.timezone ?? null,
     p_source: source,
+    p_ip_hash: await ipHash(request),
   });
 }

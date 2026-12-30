@@ -33,7 +33,11 @@ async function postUsageApi(
       return null;
     }
     if (!response.ok) {
-      throw new Error(payload.message || payload.error || "generic");
+      const message = payload.message || payload.error || "generic";
+      if (missingRpc({ message })) {
+        return null;
+      }
+      throw new Error(message);
     }
     return payload;
   } catch (err) {
@@ -281,24 +285,25 @@ export async function joinParty(
 }
 
 export async function fetchPartyByCode(code: string): Promise<PartyDetails> {
-  const rpc = await supabase.rpc("get_party_by_code", {
-    p_code: code,
+  const apiResult = await postUsageApi("/api/get-party", {
+    code,
+    clientKey: readClientKey(),
   });
-  if (!missingRpc(rpc.error)) {
-    throwOnError(rpc.error);
-    return mapParty(firstRow(rpc.data as PartyRow | PartyRow[] | null));
+  if (apiResult) {
+    return mapParty(firstRow(apiResult as PartyRow | PartyRow[] | null));
   }
 
-  const { data, error } = await supabase
-    .from("parties")
-    .select("id, code, organizer_name, closed_at, created_at")
-    .eq("code", code)
-    .maybeSingle();
-  throwOnError(error);
-  if (!data) {
-    throw new Error("party not found");
+  let rpc = await supabase.rpc("get_party_by_code", {
+    p_code: code,
+    p_client_key: readClientKey(),
+  });
+  if (missingRpc(rpc.error)) {
+    rpc = await supabase.rpc("get_party_by_code", {
+      p_code: code,
+    });
   }
-  return mapParty(data as PartyRow);
+  throwOnError(rpc.error);
+  return mapParty(firstRow(rpc.data as PartyRow | PartyRow[] | null));
 }
 
 export async function fetchQueue(partyId: string): Promise<QueueItem[]> {
@@ -411,19 +416,11 @@ export function subscribeQueue(
 }
 
 export function subscribeParty(
-  partyId: string,
+  _partyId: string,
   onChange: () => void,
 ): () => void {
-  const channel = supabase
-    .channel(`party-row-${partyId}`)
-    .on(
-      "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "parties", filter: `id=eq.${partyId}` },
-      () => onChange(),
-    )
-    .subscribe();
-
+  const timer = window.setInterval(() => onChange(), 4000);
   return () => {
-    void supabase.removeChannel(channel);
+    window.clearInterval(timer);
   };
 }

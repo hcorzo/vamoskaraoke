@@ -17,6 +17,7 @@ vi.mock("./supabase", () => ({
 import {
   getOrganizerAccessToken,
   getOrganizerSession,
+  requestOrganizerPasswordReset,
   signInOrganizer,
   signUpOrganizer,
 } from "./organizerAuth";
@@ -56,7 +57,19 @@ test("sign up without a session asks the organizer to confirm email", async () =
   expect(auth.signUp).toHaveBeenCalledWith({
     email: "ana@example.com",
     password: "secret123",
-    options: { emailRedirectTo: "http://localhost:3000/organize" },
+    options: {
+      emailRedirectTo: "http://localhost:3000/organize",
+      data: { locale: "es" },
+    },
+  });
+});
+
+test("password reset keeps the current site as the return address", async () => {
+  auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+
+  await requestOrganizerPasswordReset("ana@example.com");
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith("ana@example.com", {
+    redirectTo: "http://localhost:3000/organize",
   });
 });
 

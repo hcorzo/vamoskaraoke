@@ -4,8 +4,10 @@ const locales = ["es", "en"] as const;
 
 const copy = {
   es: {
+    brand: "Vamos Karaoke",
     tagline: "Canta con tus amigos",
     donate: "Donar",
+    donateUrl: "https://www.paypal.com/donate/?hosted_button_id=MQNYEN6LY3KPQ",
     organize: "Organizar karaoke",
     repertoire: "Mi repertorio",
     join: "Unirme a un karaoke",
@@ -56,8 +58,10 @@ const copy = {
     filterSong: "Cielito",
   },
   en: {
+    brand: "Let's Do Karaoke",
     tagline: "Sing with your friends",
     donate: "Support us",
+    donateUrl: "https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW",
     organize: "Organize karaoke",
     repertoire: "My repertoire",
     join: "Join a karaoke",
@@ -129,11 +133,11 @@ for (const locale of locales) {
     await useLocale(page, locale);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Vamos Karaoke" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: text.brand })).toBeVisible();
     await expect(page.getByText(text.tagline)).toBeVisible();
     await expect(page.getByRole("link", { name: text.donate })).toHaveAttribute(
       "href",
-      "https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW",
+      text.donateUrl,
     );
     await expect(page.getByRole("link", { name: text.organize })).toBeVisible();
     await shot(page, project, locale, "home");

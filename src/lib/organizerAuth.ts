@@ -1,4 +1,9 @@
+import i18n from "../i18n";
 import { supabase } from "./supabase";
+
+function currentLocale(): "es" | "en" {
+  return i18n.language === "en" ? "en" : "es";
+}
 
 export type OrganizerSession = {
   email: string;
@@ -75,7 +80,10 @@ export async function signUpOrganizer(
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${window.location.origin}/organize` },
+    options: {
+      emailRedirectTo: `${window.location.origin}/organize`,
+      data: { locale: currentLocale() },
+    },
   });
   if (error) {
     throw mapAuthError(error.message);

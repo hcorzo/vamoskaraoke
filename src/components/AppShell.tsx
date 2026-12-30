@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { donateUrlForLocale } from "../domain/site";
 import { DocumentLocale } from "./DocumentLocale";
 import { LanguageSwitch } from "./LanguageSwitch";
 
@@ -9,9 +10,10 @@ type AppShellProps = {
 };
 
 export function AppShell({ children }: AppShellProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const showHomeLink = location.pathname !== "/";
+  const locale = i18n.language.startsWith("en") ? "en" : "es";
 
   return (
     <div className="app-shell">
@@ -21,7 +23,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="header-actions">
           <a
             className="donate-link"
-            href="https://www.paypal.com/donate/?hosted_button_id=EDJUT4EGNUYJW"
+            href={donateUrlForLocale(locale)}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -37,7 +39,7 @@ export function AppShell({ children }: AppShellProps) {
       {children}
       <footer className="app-footer">
         <p>{t("footer.copyright")}</p>
-        <a href="mailto:hcorzo@vamoskaraoke.com">{t("footer.email")}</a>
+        <a href={`mailto:${t("footer.email")}`}>{t("footer.email")}</a>
       </footer>
     </div>
   );
