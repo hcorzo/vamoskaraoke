@@ -23,21 +23,25 @@ VOICES = {
 LINES = {
     "es": {
         "open": "Vamos Karaoke sirve para organizar el karaoke de una fiesta. Los invitados no necesitan crear una cuenta.",
-        "repertoire": "Primero guarda tus canciones en Mi repertorio. Se quedan en este teléfono.",
-        "organize": "Para organizar, entra con tu correo. Luego comparte el código, o envíalo por WhatsApp.",
-        "queue": "Agrega canciones a la cola. El organizador puede subirlas, bajarlas y marcar quién canta.",
-        "guest": "Tus amigos se unen con su nombre y el código de seis dígitos.",
-        "turn": "Cuando te toca cantar, el teléfono te avisa. Después puedes buscar la canción en YouTube.",
-        "end": "Entra a vamoskaraoke.com y organiza la fila. Todos pueden cantar.",
+        "guest": "Primero, como invitado.",
+        "repertoire": "Guarda tus canciones en Mi repertorio. Se quedan en este teléfono.",
+        "join": "Únete con tu nombre y el código de seis dígitos. Luego agrega tu canción a la cola.",
+        "turn": "Cuando te toca cantar, el teléfono te avisa.",
+        "organizer": "Después, como organizador.",
+        "organize": "Entra con tu correo, crea el karaoke y comparte el código, o envíalo por WhatsApp.",
+        "queue": "Agrega canciones, ordénalas y marca quién canta. Puedes buscar la canción en YouTube. Al final, cierra el karaoke.",
+        "end": "Entra a vamoskaraoke.com. Todos pueden cantar.",
     },
     "en": {
-        "open": "Vamos Karaoke is for running karaoke at a party. Guests do not need to create an account.",
-        "repertoire": "First, save your songs in My repertoire. They stay on this phone.",
-        "organize": "To organize, sign in with your email. Then share the code, or send it on WhatsApp.",
-        "queue": "Add songs to the queue. The organizer can move them and mark who sings.",
-        "guest": "Your friends join with their name and the six-digit code.",
-        "turn": "When it is your turn, the phone lets you know. Then you can search for the song on YouTube.",
-        "end": "Go to vamoskaraoke.com and run the queue. Everyone gets to sing.",
+        "open": "Let's Do Karaoke is for running karaoke at a party. Guests do not need to create an account.",
+        "guest": "First, as a guest.",
+        "repertoire": "Save your songs in My repertoire. They stay on this phone.",
+        "join": "Join with your name and the six-digit code. Then add your song to the queue.",
+        "turn": "When it is your turn, the phone lets you know.",
+        "organizer": "Later, as an organizer.",
+        "organize": "Sign in with your email, create the karaoke, and share the code, or send it on WhatsApp.",
+        "queue": "Add songs, put them in order, and mark who sings. You can search for the song on YouTube. At the end, close the karaoke.",
+        "end": "Go to letsdokaraoke.com. Everyone gets to sing.",
     },
 }
 
@@ -244,53 +248,48 @@ async def build_locale(locale: str) -> dict[str, float]:
 def mix_locale(locale: str) -> Path:
     parts = {
         "open": PROMO / f"{locale}-open.mp4",
-        "step1": PROMO / f"{locale}-step1.mp4",
+        "guestCard": PROMO / f"{locale}-step1.mp4",
         "repertoire": PROMO / f"{locale}-repertoire.mp4",
-        "step2": PROMO / f"{locale}-step2.mp4",
-        "organize": PROMO / f"{locale}-organize.mp4",
-        "step3": PROMO / f"{locale}-step3.mp4",
-        "queue": PROMO / f"{locale}-queue.mp4",
-        "step4": PROMO / f"{locale}-step4.mp4",
         "guest": PROMO / f"{locale}-guest.mp4",
         "turn": PROMO / f"{locale}-turn.mp4",
+        "organizerCard": PROMO / f"{locale}-step2.mp4",
+        "organize": PROMO / f"{locale}-organize.mp4",
+        "queue": PROMO / f"{locale}-queue.mp4",
         "end": PROMO / f"{locale}-end.mp4",
     }
     times = {name: ffmpeg_duration(path) for name, path in parts.items()}
     total = sum(times.values())
     starts = {
         "open": 0.18,
-        "repertoire": times["open"] + times["step1"] + 0.2,
-        "organize": times["open"] + times["step1"] + times["repertoire"] + times["step2"] + 0.2,
+        "guest": times["open"] + 0.2,
+        "repertoire": times["open"] + times["guestCard"] + 0.2,
+        "join": times["open"] + times["guestCard"] + times["repertoire"] + 0.2,
+        "turn": times["open"] + times["guestCard"] + times["repertoire"] + times["guest"] + 0.2,
+        "organizer": (
+            times["open"]
+            + times["guestCard"]
+            + times["repertoire"]
+            + times["guest"]
+            + times["turn"]
+            + 0.2
+        ),
+        "organize": (
+            times["open"]
+            + times["guestCard"]
+            + times["repertoire"]
+            + times["guest"]
+            + times["turn"]
+            + times["organizerCard"]
+            + 0.2
+        ),
         "queue": (
             times["open"]
-            + times["step1"]
+            + times["guestCard"]
             + times["repertoire"]
-            + times["step2"]
-            + times["organize"]
-            + times["step3"]
-            + 0.2
-        ),
-        "guest": (
-            times["open"]
-            + times["step1"]
-            + times["repertoire"]
-            + times["step2"]
-            + times["organize"]
-            + times["step3"]
-            + times["queue"]
-            + times["step4"]
-            + 0.2
-        ),
-        "turn": (
-            times["open"]
-            + times["step1"]
-            + times["repertoire"]
-            + times["step2"]
-            + times["organize"]
-            + times["step3"]
-            + times["queue"]
-            + times["step4"]
             + times["guest"]
+            + times["turn"]
+            + times["organizerCard"]
+            + times["organize"]
             + 0.2
         ),
         "end": total - times["end"] + 0.15,
@@ -300,7 +299,7 @@ def mix_locale(locale: str) -> Path:
     windows = []
     voice = np.zeros(len(music))
     work = PROMO / f"audio-{locale}"
-    for name in ("open", "repertoire", "organize", "queue", "guest", "turn", "end"):
+    for name in ("open", "guest", "repertoire", "join", "turn", "organizer", "organize", "queue", "end"):
         clip = read_wav(work / f"{name}.wav")
         start = starts[name]
         place(voice, start, clip * 0.95)
@@ -342,13 +341,11 @@ async def main() -> None:
                 "open",
                 "step1",
                 "repertoire",
-                "step2",
-                "organize",
-                "step3",
-                "queue",
-                "step4",
                 "guest",
                 "turn",
+                "step2",
+                "organize",
+                "queue",
                 "end",
             )
         ]

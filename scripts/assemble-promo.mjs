@@ -13,29 +13,21 @@ const cards = {
   es: {
     openTitle: "Vamos Karaoke",
     openSub: "Canta con tus amigos",
-    step1Title: "1. Guarda canciones",
-    step1Sub: "Tu repertorio se queda en este teléfono",
-    step2Title: "2. Crea la fiesta",
-    step2Sub: "Entra con tu correo y comparte el código",
-    step3Title: "3. Arma la cola",
-    step3Sub: "Agrega canciones y marca quién canta",
-    step4Title: "4. Tus amigos se unen",
-    step4Sub: "Entran con su nombre y el código",
+    guestTitle: "Como invitado",
+    guestSub: "Únete, agrega tu canción y canta",
+    organizerTitle: "Como organizador",
+    organizerSub: "Crea la fiesta y arma la cola",
     endTitle: "vamoskaraoke.com",
     endSub: "Organiza la fila. Todos cantan.",
   },
   en: {
-    openTitle: "Vamos Karaoke",
+    openTitle: "Let's Do Karaoke",
     openSub: "Sing with your friends",
-    step1Title: "1. Save songs",
-    step1Sub: "Your repertoire stays on this phone",
-    step2Title: "2. Create the party",
-    step2Sub: "Sign in with your email and share the code",
-    step3Title: "3. Build the queue",
-    step3Sub: "Add songs and mark who sings",
-    step4Title: "4. Friends join in",
-    step4Sub: "They enter with a name and the code",
-    endTitle: "vamoskaraoke.com",
+    guestTitle: "As a guest",
+    guestSub: "Join, add your song, and sing",
+    organizerTitle: "As an organizer",
+    organizerSub: "Create the party and run the queue",
+    endTitle: "letsdokaraoke.com",
     endSub: "Run the queue. Everyone sings.",
   },
 };
@@ -84,8 +76,12 @@ async function makeCard(browser, locale, name, title, subtitle, seconds) {
   const mp4 = path.join(promoDir, `${locale}-${name}.mp4`);
   await runFfmpeg([
     "-y",
+    "-ss",
+    "0.12",
     "-i",
     source,
+    "-t",
+    String(Math.max(1, seconds - 0.12)),
     "-vf",
     "fps=30,format=yuv420p",
     "-an",
@@ -97,6 +93,8 @@ async function makeCard(browser, locale, name, title, subtitle, seconds) {
 async function scaleClip(input, output) {
   await runFfmpeg([
     "-y",
+    "-ss",
+    "1.6",
     "-i",
     input,
     "-vf",
@@ -170,10 +168,22 @@ for (const locale of ["es", "en"]) {
     text.openSub,
     Math.max(3.2, voice.open + 0.7),
   );
-  const step1 = await makeCard(browser, locale, "step1", text.step1Title, text.step1Sub, 3.2);
-  const step2 = await makeCard(browser, locale, "step2", text.step2Title, text.step2Sub, 3.2);
-  const step3 = await makeCard(browser, locale, "step3", text.step3Title, text.step3Sub, 3.2);
-  const step4 = await makeCard(browser, locale, "step4", text.step4Title, text.step4Sub, 3.2);
+  const guestCard = await makeCard(
+    browser,
+    locale,
+    "step1",
+    text.guestTitle,
+    text.guestSub,
+    Math.max(3.2, voice.guest + 0.7),
+  );
+  const organizerCard = await makeCard(
+    browser,
+    locale,
+    "step2",
+    text.organizerTitle,
+    text.organizerSub,
+    Math.max(3.2, voice.organizer + 0.7),
+  );
   const end = await makeCard(
     browser,
     locale,
@@ -183,18 +193,18 @@ for (const locale of ["es", "en"]) {
     Math.max(3.2, voice.end + 0.7),
   );
   const repertoire = path.join(promoDir, `${locale}-repertoire.mp4`);
-  const organize = path.join(promoDir, `${locale}-organize.mp4`);
-  const queue = path.join(promoDir, `${locale}-queue.mp4`);
   const guest = path.join(promoDir, `${locale}-guest.mp4`);
   const turn = path.join(promoDir, `${locale}-turn.mp4`);
+  const organize = path.join(promoDir, `${locale}-organize.mp4`);
+  const queue = path.join(promoDir, `${locale}-queue.mp4`);
   await scaleClip(path.join(promoDir, `${locale}-repertoire.webm`), repertoire);
-  await scaleClip(path.join(promoDir, `${locale}-organize.webm`), organize);
-  await scaleClip(path.join(promoDir, `${locale}-queue.webm`), queue);
   await scaleClip(path.join(promoDir, `${locale}-guest.webm`), guest);
   await scaleClip(path.join(promoDir, `${locale}-turn.webm`), turn);
+  await scaleClip(path.join(promoDir, `${locale}-organize.webm`), organize);
+  await scaleClip(path.join(promoDir, `${locale}-queue.webm`), queue);
   const silent = path.join(promoDir, `vamoskaraoke-promo-${locale}-silent.mp4`);
   await concat(
-    [open, step1, repertoire, step2, organize, step3, queue, step4, guest, turn, end],
+    [open, guestCard, repertoire, guest, turn, organizerCard, organize, queue, end],
     silent,
   );
   await run("python", [path.join(root, "scripts", "make-promo-audio.py")]);

@@ -28,7 +28,10 @@ promo/*-step2.mp4
 promo/*-step3.mp4
 promo/*-step4.mp4
 promo/*-state.json
+promo/*-guest-state.json
+promo/*-setup-state.json
 promo/*-code.txt
+promo/*-guest-code.txt
 promo/*.txt
 promo/check-*.png
 promo/check-frames/
